@@ -28,6 +28,15 @@ export function normalizePath(path: string): string {
   return path.replace(/\\/g, '/').replace(/\/{2,}/g, '/').replace(/^\/+|\/+$/g, '');
 }
 
+// The mode-routing fixtures use only top-level scalar YAML values.
+export function parseYaml(text: string): Record<string, string> {
+  const entries = text.split('\n').flatMap(line => {
+    const match = line.match(/^([\w-]+):\s*(.*?)\s*$/);
+    return match ? [[match[1], match[2].replace(/^(['"])(.*?)\1$/, '$2')]] : [];
+  });
+  return Object.fromEntries(entries);
+}
+
 export class TFile {
   path = '';
   extension = 'md';
@@ -36,11 +45,13 @@ export class TFile {
 
 export class MenuItem {
   title = '';
+  icon?: string;
   disabled = false;
   click: (() => void) | null = null;
 
   setTitle(title: string): this { this.title = title; return this; }
-  setIcon(_icon: string): this { return this; }
+  setIcon(icon: string): this { this.icon = icon; return this; }
+  setChecked(_checked:boolean): this { return this; }
   setDisabled(disabled: boolean): this { this.disabled = disabled; return this; }
   onClick(callback: () => void): this { this.click = callback; return this; }
 }
@@ -53,6 +64,7 @@ export class Menu {
   positionDocument: Document | null = null;
 
   constructor() { lastMenu = this; }
+  setUseNativeMenu(_use:boolean): this { return this; }
   addItem(callback: (item: MenuItem) => void): this {
     const item = new MenuItem();
     callback(item);

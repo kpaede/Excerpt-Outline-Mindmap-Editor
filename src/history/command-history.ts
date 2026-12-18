@@ -56,10 +56,10 @@ export class CommandHistory {
     return this.currentIndex >= 0;
   }
 
-  public retainSavedZoom(zoom: number): void {
+  public retainSavedZoom(zoom: number, transform = carrySavedZoom): void {
     for (const command of this.history) {
-      command.beforeState = carrySavedZoom(command.beforeState, zoom);
-      command.afterState = carrySavedZoom(command.afterState, zoom);
+      command.beforeState = transform(command.beforeState, zoom);
+      command.afterState = transform(command.afterState, zoom);
     }
   }
 

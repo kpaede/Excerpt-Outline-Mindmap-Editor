@@ -1,11 +1,18 @@
 import type { MindmapView } from '../../view/mindmap-view';
 import { applyMobileMenuPosition } from './menu-positioning';
 
-export class ZoomOptionsMenu {
-  private menu: HTMLDivElement;
-  private view: MindmapView;
+type ZoomHost = Pick<MindmapView, 'fitToView' | 'setZoomFactor'> & {
+  cy?: { zoom(): number } | null;
+  layoutOptions: { zoomFactor?: number };
+  commitZoom?: (value: number) => void;
+};
 
-  constructor(anchorEl: HTMLElement, view: MindmapView) {
+export class ZoomOptionsMenu {
+  private cleanup?: () => void;
+  private menu: HTMLDivElement;
+  private view: ZoomHost;
+
+  constructor(anchorEl: HTMLElement, view: ZoomHost) {
     this.view = view;
     this.menu = this.createMenu(anchorEl);
     document.body.appendChild(this.menu);
@@ -92,10 +99,11 @@ export class ZoomOptionsMenu {
 
     slider.addEventListener('input', () => {
       const nextZoom = Number(slider.value);
-      this.view.setZoomFactor(nextZoom, true);
+      this.view.setZoomFactor(nextZoom, !this.view.commitZoom);
       valueEl.textContent = this.formatZoom(nextZoom);
     });
 
+    if (this.view.commitZoom) slider.onchange = () => this.view.commitZoom?.(Number(slider.value));
     const actions = container.createDiv({ cls: 'zoom-options-actions' });
     const fitButton = actions.createEl('button', { text: 'Fit to view' });
     fitButton.addEventListener('click', () => {
@@ -134,18 +142,21 @@ export class ZoomOptionsMenu {
       }
     };
 
-    window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       document.addEventListener('click', handleClickOutside);
       document.addEventListener('keydown', handleKeyDown);
     }, 10);
 
-    this.menu.addEventListener('remove', () => {
+    this.cleanup = () => {
+      window.clearTimeout(timer);
       document.removeEventListener('click', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
-    });
+    };
   }
 
   public close(): void {
+    this.cleanup?.();
+    this.cleanup = undefined;
     if (this.menu.parentElement) {
       this.menu.remove();
     }

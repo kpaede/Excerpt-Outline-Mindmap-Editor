@@ -2,13 +2,20 @@ import type { MindmapView } from '../../view/mindmap-view';
 import { normalizeEdgeStyle, type LayoutOptions } from '../../domain/layout-options';
 import { applyMobileMenuPosition } from './menu-positioning';
 
+type LayoutHost = Pick<MindmapView, 'layoutOptions' | 'relayout' | 'updateLayoutOptions' | 'resetLayoutOptions'> &
+  Partial<Pick<MindmapView, 'file' | 'frontmatterStorage'>> & {
+    connectionControls?: (host:HTMLElement)=>void;
+    commitSlider?: (changes: Partial<LayoutOptions>) => Promise<void>;
+  };
+
 export class LayoutOptionsMenu {
+  private cleanup?: () => void;
   private menu: HTMLDivElement;
-  private view: MindmapView;
+  private view: LayoutHost;
 
   constructor(
     anchorEl: HTMLElement,
-    view: MindmapView
+    view: LayoutHost
   ) {
     this.view = view;
     this.menu = this.createMenu(anchorEl);
@@ -92,7 +99,8 @@ export class LayoutOptionsMenu {
       }
     );
 
-    this.addDropdownSetting(
+    if (this.view.connectionControls) this.view.connectionControls(container);
+    else this.addDropdownSetting(
       container,
       'Connection lines',
       'Connect nodes directly or with right-angle bends',
@@ -250,13 +258,10 @@ export class LayoutOptionsMenu {
     });
     
     slider.addEventListener('input', () => {
-      void (async () => {
-        const newVal = Number(slider.value);
-        await setValue(newVal);
-        valueEl.textContent = formatValue(newVal);
-    
-      })();
+      valueEl.textContent = formatValue(Number(slider.value));
+      if (!this.view.commitSlider) void setValue(Number(slider.value));
     });
+    if (this.view.commitSlider) slider.addEventListener('change', () => void setValue(Number(slider.value)));
   }
 
   private setupEventListeners(): void {
@@ -274,19 +279,21 @@ export class LayoutOptionsMenu {
       }
     };
     
-    window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       document.addEventListener('click', handleClickOutside);
       document.addEventListener('keydown', handleKeyDown);
     }, 10);
     
     // Store cleanup functions
-    this.menu.addEventListener('remove', () => {
+    this.cleanup = () => {
+      window.clearTimeout(timer);
       document.removeEventListener('click', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
-    });
+    };
   }
 
   private async saveToFrontmatter(options: Partial<LayoutOptions>): Promise<void> {
+    if (this.view.commitSlider) return this.view.commitSlider(options);
     if (this.view.file && this.view.frontmatterStorage) {
       try {
         await this.view.frontmatterStorage.updateLayoutOptions(this.view.file, options);
@@ -297,6 +304,8 @@ export class LayoutOptionsMenu {
   }
 
   public close(): void {
+    this.cleanup?.();
+    this.cleanup = undefined;
     if (this.menu.parentElement) {
       this.menu.remove();
     }

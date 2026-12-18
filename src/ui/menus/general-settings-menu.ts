@@ -8,9 +8,11 @@ type ClickHandlerElement = HTMLElement & {
 };
 
 interface GeneralSettingsView {
+  hideTaskOptions?:boolean;
   file?: TFile | null;
   frontmatterStorage?: FrontmatterStorage;
   getFlatNodes?(): { text: string }[];
+  addOptions?(host: HTMLElement): void;
 }
 
 export interface GeneralSettings {
@@ -112,7 +114,7 @@ export class GeneralSettingsMenu {
       }
     );
 
-    new Setting(this.container)
+    if (!this.view?.hideTaskOptions) new Setting(this.container)
       .setName('Show checkbox toggle on non-checkbox nodes')
       .setDesc('Display a checkbox icon when hovering over nodes that are not already task list items.')
       .addToggle((toggle: ToggleComponent) =>
@@ -131,7 +133,7 @@ export class GeneralSettingsMenu {
           })
       );
 
-    new Setting(this.container)
+    if (!this.view?.hideTaskOptions) new Setting(this.container)
       .setName('Inherit parent type for new children')
       .setDesc('Create new child nodes with the same bullet or checkbox type as their parent.')
       .addToggle((toggle: ToggleComponent) =>
@@ -168,6 +170,7 @@ export class GeneralSettingsMenu {
       }
     );
 
+    this.view?.addOptions?.(this.container);
     const closeBtn = this.container.createEl('button', { text: 'Close' });
     closeBtn.classList.add('fullwidth-button');
     closeBtn.addEventListener('click', () => this.close());

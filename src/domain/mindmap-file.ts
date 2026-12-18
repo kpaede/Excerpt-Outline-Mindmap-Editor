@@ -335,6 +335,10 @@ export async function deleteMultipleNodesKeepChildren(
   nodes: OutlineNode[]
 ): Promise<DocString> {
   const fileText = await readDocument(app, file);
+  return await persistDocIfChanged(app, file, fileText, deleteMultipleNodesKeepChildrenInText(fileText, nodes));
+}
+
+export function deleteMultipleNodesKeepChildrenInText(fileText: string, nodes: OutlineNode[]): DocString {
   nodes.forEach(n => assertNode(fileText, n));
 
   const { lines, newline } = splitDoc(fileText);
@@ -360,7 +364,7 @@ export async function deleteMultipleNodesKeepChildren(
     nextLines.push(line);
   }
 
-  return await persistDocIfChanged(app, file, fileText, joinDoc(nextLines, newline));
+  return joinDoc(nextLines, newline);
 }
 
 export async function deleteNodeKeepChildren(
@@ -826,7 +830,7 @@ export async function duplicateSubtree(
 }
 
 
-function multilinePasteLines(text: string, indent: string, sourceFormat?: 1 | 2): string[] {
+export function multilinePasteLines(text: string, indent: string, sourceFormat?: 1 | 2): string[] {
   let roots: OutlineNode[];
   let parsedSource = text;
   if (outlineVersion(text) === 2 || sourceFormat === 1) roots = parseOutline(text);

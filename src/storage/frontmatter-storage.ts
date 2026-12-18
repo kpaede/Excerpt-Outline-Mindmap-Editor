@@ -13,6 +13,13 @@ export interface ExcerptOutlineMindmapData {
   inheritParentListTypeForChildren?: boolean;
   nodeEditingMode?: GeneralSettings['nodeEditingMode'];
 
+  outlineNumbers?: boolean;
+  outlineLabels?: boolean;
+  outlineIndent?: boolean;
+  outlineColour?: boolean;
+  keyboardCard?: string;
+  keyboardRelation?: string;
+
   // Node options
   nodeWidth?: number;
   
@@ -30,6 +37,9 @@ export interface ExcerptOutlineMindmapData {
   zoomFactor?: number;
   headingTreeLayout?: HeadingTreeLayout;
   edgeStyle?: EdgeStyle;
+  edgeCurve?: number;
+  edgeRadius?: number;
+  edgeTurn?: number;
 }
 
 export class FrontmatterStorage {
@@ -39,7 +49,7 @@ export class FrontmatterStorage {
     this.app = app;
   }
 
-  private encodeToString(data: ExcerptOutlineMindmapData): string {
+  private static encodeToString(data: ExcerptOutlineMindmapData): string {
     const parts: string[] = [];
 
     Object.entries(data).forEach(([key, value]) => {
@@ -51,7 +61,7 @@ export class FrontmatterStorage {
     return parts.join(';');
   }
 
-  private parseFromString(str: string): ExcerptOutlineMindmapData {
+  private static parseFromString(str: string): ExcerptOutlineMindmapData {
     const result: Partial<ExcerptOutlineMindmapData> = {};
     
     if (!str || typeof str !== 'string') return result;
@@ -65,12 +75,14 @@ export class FrontmatterStorage {
       let trimmedValue = value.trim();
       const normalizedKey = trimmedKey === 'acyciler' ? 'acyclicer' : trimmedKey;
 
+      if (['__proto__', 'prototype', 'constructor'].includes(normalizedKey)) return;
       if (normalizedKey === 'edgeStyle') {
         result.edgeStyle = normalizeEdgeStyle(trimmedValue);
       } else if (
         trimmedKey === 'nodeWidth' ||
         trimmedKey === 'nodeSep' ||
         trimmedKey === 'edgeSep' ||
+        trimmedKey === 'edgeCurve' || trimmedKey === 'edgeRadius' || trimmedKey === 'edgeTurn' ||
         trimmedKey === 'rankSep' ||
         trimmedKey === 'marginx' ||
         trimmedKey === 'marginy' ||
@@ -103,6 +115,11 @@ export class FrontmatterStorage {
     preserveEmptyMarker: boolean = false
   ): Promise<void> {
     const before = await readDocument(this.app, file);
+    const after = FrontmatterStorage.withSettings(before, data, preserveEmptyMarker);
+    if (after !== before) await commitDocument(this.app, file, before, after);
+  }
+
+  static withSettings(before: string, data: ExcerptOutlineMindmapData, preserveEmptyMarker = false): string {
     const newline = before.includes('\r\n') ? '\r\n' : '\n';
     const lines = before.split(/\r?\n/);
     const end = frontmatterEnd(lines);
@@ -113,20 +130,34 @@ export class FrontmatterStorage {
       if (matches.length > 1) throw new Error('Duplicate mindmap settings property. Review frontmatter in Markdown first.');
       const index = matches[0] ?? -1;
       if (index >= 0) {
+        // Do not discard nested YAML or indented comments when editing a scalar setting.
         let propertyEnd = index + 1;
-        while (propertyEnd < end - 1 && /^[ \t]+\S/.test(lines[propertyEnd])) propertyEnd++;
-        lines.splice(index, propertyEnd - index, ...(hasData || preserveEmptyMarker ? [property] : []));
+        const folded = /:\s*[>|][-+]?(?:\s+#.*)?$/.test(lines[index]);
+        if (folded) {
+          while (propertyEnd < end - 1 && /^[ \t]+\S/.test(lines[propertyEnd])) propertyEnd++;
+        } else {
+          let next = propertyEnd;
+          while (next < end - 1 && (!lines[next].trim() || lines[next].trim().startsWith('#'))) next++;
+          if (next < end - 1 && /^[ \t]+\S/.test(lines[next])) {
+            throw new Error('Review nested mindmap settings in Markdown before changing them.');
+          }
+        }
+        const comment = /\s+#.*$/.exec(lines[index])?.[0] ?? '';
+        lines.splice(index, propertyEnd - index, ...(hasData || preserveEmptyMarker ? [property + comment] : []));
       }
       else if (hasData || preserveEmptyMarker) lines.splice(end - 1, 0, property);
     } else if (hasData || preserveEmptyMarker) lines.unshift('---', property, '---');
-    const after = lines.join(newline);
-    if (after !== before) await commitDocument(this.app, file, before, after);
+    return lines.join(newline);
   }
 
   async loadMindmapData(file: TFile, source?: string): Promise<ExcerptOutlineMindmapData> {
     // The metadata cache may still describe the preceding write. Read the
     // committed settings so consecutive changes cannot erase one another.
-    const lines = (source ?? await this.app.vault.read(file)).split(/\r?\n/);
+    return FrontmatterStorage.readSettings(source ?? await this.app.vault.read(file));
+  }
+
+  static readSettings(source: string): ExcerptOutlineMindmapData {
+    const lines = source.split(/\r?\n/);
     const end = frontmatterEnd(lines);
     const frontmatter = end ? parseYaml(lines.slice(1, end - 1).join('\n')) as Record<string, unknown> | null : null;
 
@@ -148,7 +179,8 @@ export class FrontmatterStorage {
 
     Object.keys(layoutOptions).forEach((key) => {
       const value = layoutOptions[key as keyof LayoutOptions];
-      if (value !== undefined) {
+      if (key === 'align' && value === undefined) delete currentData.align;
+      else if (value !== undefined) {
         typedData[key] = value;
       }
     });

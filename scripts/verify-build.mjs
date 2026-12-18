@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import Module, { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +15,8 @@ const [bundle, manifestText, packageText, bundleStat] = await Promise.all([
   stat(bundlePath),
 ]);
 
+assert.doesNotMatch(bundle, /__eomeSimpleWhiteboardModule|eome-drawing-stage|Add (?:Excalidraw )?drawing as/u,
+  'The plugin must not bundle the removed drawing tools.');
 const manifest = JSON.parse(manifestText);
 const packageJson = JSON.parse(packageText);
 
@@ -62,10 +65,20 @@ async function verifyTopLevelLoadAndOnload() {
     }
   }
 
+  const listeners = new Map();
+  const views = new Map();
+  const commands = new Map();
   const workspace = {
     activeLeaf: null,
     getLeavesOfType: () => [],
-    on: () => ({}),
+    getMostRecentLeaf: () => null,
+    revealLeaf: async () => {},
+    on(event, handler) {
+      const handlers = listeners.get(event) ?? [];
+      handlers.push(handler);
+      listeners.set(event, handlers);
+      return {};
+    },
     onLayoutReady() {},
   };
   const app = {
@@ -78,20 +91,28 @@ async function verifyTopLevelLoadAndOnload() {
       this.app = app;
     }
 
-    registerView() {}
+    registerView(name, factory) { views.set(name, factory); }
     registerMarkdownCodeBlockProcessor() {}
-    addCommand() {}
+    addCommand(command) { commands.set(command.id, command); }
     registerEvent() {}
     register() {}
   }
 
-  class TextFileViewStub {}
+  class TextFileViewStub {
+    app = { scope: {} };
+    onPaneMenu() {}
+  }
+  class TFile { extension = 'md'; path = 'Plain.md'; }
   class ModalStub {}
 
   const obsidianStub = Object.freeze({
     Plugin: PluginStub,
+    TFile,
     TextFileView: TextFileViewStub,
+    Scope: class { register() {} },
     Modal: ModalStub,
+    Component: class {},
+    MarkdownRenderChild: class {},
     Platform: Object.freeze({ isDesktopApp: false, isMobileApp: true, isMacOS: false }),
     normalizePath: (value) => value,
     setIcon: () => {},
@@ -122,9 +143,39 @@ async function verifyTopLevelLoadAndOnload() {
     }
     await plugin.onload();
 
-    if (Object.prototype.hasOwnProperty.call(globalThis, '__eomeSimpleWhiteboardModule_v1__')) {
-      throw new Error('The whiteboard runtime was initialized eagerly during plugin startup.');
-    }
+    // Exercise the shipped registration path with no metadata or disk API.
+    // The host's existing menu is deliberately opaque except for addItem.
+    const file = new TFile();
+    let state = { type: 'markdown', state: { file: file.path } };
+    const leaf = { getViewState: () => state, setViewState: async next => { state = next; } };
+    const actions = [];
+    const menu = Object.freeze({
+      addItem(build) {
+        const action = {
+          setTitle(title) { this.title = title; return this; },
+          setIcon(icon) { this.icon = icon; return this; },
+          onClick(click) { this.click = click; return this; },
+        };
+        build(action);
+        actions.push(action);
+        return this;
+      },
+    });
+    for (const listener of listeners.get('file-menu') ?? []) listener(menu, file, 'more-options', leaf);
+    assert.deepEqual(actions.map(action => action.title), ['Open as mindmap (EOME)', 'In Argumentationswerkstatt öffnen']);
+    assert.equal(actions[0].icon, 'flow-chart');
+    workspace.getActiveFile = () => file;
+    assert.equal(commands.get('open-argument-workshop').checkCallback(true), true);
+    await actions[1].click();
+    assert.equal(state.type, 'eome-argument-workshop');
+    assert.equal(state.state.file, file.path);
+    const workshop = views.get(state.type)(leaf);
+    assert.equal(workshop.onPaneMenu, TextFileViewStub.prototype.onPaneMenu, 'Inherit the native pane menu');
+    assert.equal(workshop.canAcceptExtension('md'), false);
+    await actions[0].click();
+    assert.equal(state.type, 'mindmap-view');
+    assert.equal(state.state.file, file.path);
+
   } finally {
     Module._load = originalLoad;
     delete require.cache[resolvedBundlePath];

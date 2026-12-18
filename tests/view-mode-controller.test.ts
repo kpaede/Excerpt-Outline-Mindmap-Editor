@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Plugin, ViewState, WorkspaceLeaf } from 'obsidian';
 import { Menu, TFile } from './obsidian-mock';
 import { ViewModeController } from '../src/integration/view-mode-controller';
-import { addToggleMindmapMenuItem } from '../src/integration/context-menu';
-import { VIEW_TYPE_MINDMAP } from '../src/constants';
+import { addToggleMindmapMenuItem, addEditorMindmapMenuItem } from '../src/integration/context-menu';
+import { VIEW_TYPE_ARGUMENT_WORKSHOP, VIEW_TYPE_MINDMAP, WORKSHOP_LABEL } from '../src/constants';
 
 function setup() {
   const listeners = new Map<string, Set<(...args: any[]) => void>>();
@@ -11,6 +11,7 @@ function setup() {
   const leaves: WorkspaceLeaf[] = [];
   const files = new Map<string, TFile>();
   const marked = new Set<TFile>();
+  const properties = new Map<TFile, Record<string, unknown>>();
   let active: WorkspaceLeaf | null = null;
   let ready!: () => void;
   const emit = (name: string, ...args: any[]) => listeners.get(name)?.forEach(fn => fn(...args));
@@ -28,7 +29,7 @@ function setup() {
   };
   const app = {
     workspace,
-    metadataCache: { getFileCache: (file: TFile) => ({ frontmatter: marked.has(file) ? { 'excerpt-outline-mindmap': '' } : {} }) },
+    metadataCache: { getFileCache: (file: TFile) => ({ frontmatter: properties.get(file) ?? (marked.has(file) ? { 'excerpt-outline-mindmap': '' } : {}) }) },
     vault: {
       getAbstractFileByPath: (path: string) => files.get(path),
       cachedRead: vi.fn(async () => '- Ordinary note'),
@@ -68,7 +69,7 @@ function setup() {
   }
   return { controller, app, file, leaf, focus, navigate, ready: () => ready(), emit,
     remove: (leaf: WorkspaceLeaf) => { leaves.splice(leaves.indexOf(leaf), 1); emit('layout-change'); },
-    unload: () => cleanup.forEach(fn => fn()), marked };
+    unload: () => cleanup.forEach(fn => fn()), marked, properties };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -154,6 +155,38 @@ describe('view choices across tabs and windows', () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(pane.setViewState).not.toHaveBeenCalled();
   });
+
+  it('routes each independent format and honours explicit Markdown even with a legacy map marker', async () => {
+    const s = setup(); s.ready();
+    const files = [s.file('Classic.md'), s.file('Workshop.md'), s.file('Reading.md'), s.file('Explicit classic.md', false), s.file('Invalid workshop.md')];
+    s.properties.set(files[1], { 'excerpt-outline-mindmap': '', 'eome-view': 'workshop', 'eome-outline-format': 'argument-outline-1' });
+    s.properties.set(files[2], { 'excerpt-outline-mindmap': '', 'eome-view': 'markdown' });
+    s.properties.set(files[3], { 'eome-view': 'mindmap' });
+    s.properties.set(files[4], { 'excerpt-outline-mindmap': '', 'eome-view': 'workshop', 'eome-outline-format': 'unbekannt' });
+    const panes = files.map(file => s.leaf(file));
+    for (const pane of panes) { s.focus(pane); await vi.advanceTimersByTimeAsync(100); }
+    expect(panes.map(pane => pane.getViewState().type)).toEqual([
+      VIEW_TYPE_MINDMAP, VIEW_TYPE_ARGUMENT_WORKSHOP, 'markdown', VIEW_TYPE_MINDMAP, 'markdown',
+    ]);
+    await s.controller.openEditor(files[1], panes[1]);
+    s.focus(panes[1]); await vi.advanceTimersByTimeAsync(100);
+    expect(panes[1].getViewState().type).toBe('markdown');
+    await s.controller.openWorkshop(files[1], panes[1]);
+    expect(panes[1].getViewState().type).toBe(VIEW_TYPE_ARGUMENT_WORKSHOP);
+    await s.controller.openWorkshop(files[0], panes[0]);
+    expect(panes[0].getViewState().type).toBe(VIEW_TYPE_ARGUMENT_WORKSHOP);
+    await s.controller.openMindmap(files[0], panes[0]);
+    expect(panes[0].getViewState().type).toBe(VIEW_TYPE_MINDMAP);
+  });
+
+  it('auto-opens hand-written workshop frontmatter before the metadata cache is ready', async () => {
+    const s = setup(); s.ready();
+    const file = s.file('Workshop.md', false);
+    s.app.vault.cachedRead.mockResolvedValue("---\neome-view: workshop\n---\n- [these]: Eine These.\n");
+    const pane = s.leaf(file);
+    s.focus(pane); await vi.advanceTimersByTimeAsync(100);
+    expect(pane.getViewState().type).toBe(VIEW_TYPE_ARGUMENT_WORKSHOP);
+  });
 });
 
 describe('auto-open requests keep their original pane and document', () => {
@@ -204,7 +237,8 @@ it('labels the EOME action and targets the menu’s editor even if another pane 
   s.focus(mindmap);
   const openMindmapReplacingLeaf = vi.fn(async () => undefined);
   const openMarkdownReplacingLeaf = vi.fn(async () => undefined);
-  const plugin = { app: s.app, openMindmapReplacingLeaf, openMarkdownReplacingLeaf };
+  const openWorkshopReplacingLeaf = vi.fn(async () => undefined);
+  const plugin = { app: s.app, openMindmapReplacingLeaf, openMarkdownReplacingLeaf, openWorkshopReplacingLeaf };
   const menu = new Menu();
   addToggleMindmapMenuItem(menu, plugin as never, map, editor);
   expect(menu.items[0].title).toBe('Open as mindmap (EOME)');
@@ -215,4 +249,18 @@ it('labels the EOME action and targets the menu’s editor even if another pane 
   expect(otherMenu.items[0].title).toBe('Open in editor');
   await otherMenu.items[0].click?.();
   expect(openMarkdownReplacingLeaf).toHaveBeenCalledWith(map, mindmap);
+  const markdownMenu = new Menu();
+  addEditorMindmapMenuItem(markdownMenu, plugin as never, map, editor);
+  expect(markdownMenu.items[0].title).toBe('Open as mindmap (EOME)');
+  expect(markdownMenu.items[0].icon).toBeUndefined();
+  expect(menu.items[0].icon).toBe('flow-chart');
+  s.properties.set(map, { 'eome-outline-format': 'argument-outline-1' });
+  const workshopMenu = new Menu();
+  addToggleMindmapMenuItem(workshopMenu, plugin as never, map, editor);
+  for (const actions of [menu, markdownMenu, workshopMenu]) {
+    expect(actions.items.map(item => item.title)).toEqual(['Open as mindmap (EOME)', WORKSHOP_LABEL]);
+    await actions.items[1].click?.();
+    expect(openWorkshopReplacingLeaf).toHaveBeenLastCalledWith(map, editor);
+  }
+  expect(otherMenu.items.map(item => item.title)).toEqual(['Open in editor', WORKSHOP_LABEL]);
 });

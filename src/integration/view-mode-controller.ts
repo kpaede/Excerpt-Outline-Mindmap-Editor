@@ -1,5 +1,6 @@
 import { TFile, type App, type Plugin, type WorkspaceLeaf } from 'obsidian';
-import { VIEW_TYPE_MINDMAP } from '../constants';
+import { VIEW_TYPE_ARGUMENT_WORKSHOP, VIEW_TYPE_MINDMAP } from '../constants';
+import { preferredView, readViewProperties } from './note-view-preference';
 
 function showsFile(leaf: WorkspaceLeaf, file: TFile, type?: string): boolean {
   const state = leaf.getViewState();
@@ -10,9 +11,10 @@ function showsFile(leaf: WorkspaceLeaf, file: TFile, type?: string): boolean {
 export function findFileLeaf(app: App, file: TFile, source?: WorkspaceLeaf): WorkspaceLeaf | null {
   const active = app.workspace.getMostRecentLeaf();
   for (const leaf of [source, active]) {
-    if (leaf && (showsFile(leaf, file, 'markdown') || showsFile(leaf, file, VIEW_TYPE_MINDMAP))) return leaf;
+    if (leaf && ['markdown', VIEW_TYPE_MINDMAP, VIEW_TYPE_ARGUMENT_WORKSHOP].some(type => showsFile(leaf, file, type))) return leaf;
   }
-  return [...app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP), ...app.workspace.getLeavesOfType('markdown')]
+  return [VIEW_TYPE_MINDMAP, VIEW_TYPE_ARGUMENT_WORKSHOP, 'markdown'].reduce<WorkspaceLeaf[]>(
+    (leaves, type) => leaves.concat(app.workspace.getLeavesOfType(type)), [])
     .find(leaf => showsFile(leaf, file)) ?? null;
 }
 
@@ -52,11 +54,20 @@ export class ViewModeController {
   }
 
   public async openMindmap(file: TFile, source?: WorkspaceLeaf): Promise<void> {
-    const leaf = findFileLeaf(this.app, file, source) ?? this.app.workspace.getLeaf(true);
+    await this.openMode(file, VIEW_TYPE_MINDMAP, source);
+  }
+
+  public async openWorkshop(file: TFile, source?: WorkspaceLeaf): Promise<void> {
+    if (file.extension !== 'md') return;
+    await this.openMode(file, VIEW_TYPE_ARGUMENT_WORKSHOP, source);
+  }
+
+  private async openMode(file: TFile, type: typeof VIEW_TYPE_MINDMAP | typeof VIEW_TYPE_ARGUMENT_WORKSHOP, source?: WorkspaceLeaf): Promise<void> {
+    const leaf = findFileLeaf(this.app, file, source) ?? this.app.workspace.getLeaf(type === VIEW_TYPE_ARGUMENT_WORKSHOP ? 'tab' : true);
     this.cancel(leaf);
     this.editors.delete(leaf);
-    if (!showsFile(leaf, file, VIEW_TYPE_MINDMAP)) {
-      await leaf.setViewState({ type: VIEW_TYPE_MINDMAP, state: { file: file.path }, active: true });
+    if (!showsFile(leaf, file, type)) {
+      await leaf.setViewState({ type, state: { file: file.path }, active: true });
     }
     await this.app.workspace.revealLeaf(leaf);
   }
@@ -101,9 +112,10 @@ export class ViewModeController {
   private async autoOpen(request: AutoOpenRequest): Promise<void> {
     try {
       if (!this.isCurrent(request)) return;
-      if (!(await this.hasMarker(request.file)) || !this.isCurrent(request)) return;
+      const type = preferredView(await readViewProperties(this.app, request.file));
+      if (type === 'markdown' || !this.isCurrent(request)) return;
       await request.leaf.setViewState({
-        type: VIEW_TYPE_MINDMAP, state: { file: request.file.path }, active: false,
+        type, state: { file: request.file.path }, active: false,
       });
     } finally {
       if (this.pending.get(request.leaf) === request) this.pending.delete(request.leaf);
@@ -117,18 +129,11 @@ export class ViewModeController {
       this.app.workspace.getLeavesOfType('markdown').includes(request.leaf);
   }
 
-  private async hasMarker(file: TFile): Promise<boolean> {
-    const frontmatter = this.app.metadataCache.getFileCache(file)?.frontmatter;
-    if (frontmatter && Object.prototype.hasOwnProperty.call(frontmatter, 'excerpt-outline-mindmap')) return true;
-    const contents = await this.app.vault.cachedRead(file);
-    const match = contents.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
-    return !!match && /^excerpt-outline-mindmap(?:\s*:|$)/m.test(match[1]);
-  }
-
   private prune(): void {
     const leaves = new Set([
       ...this.app.workspace.getLeavesOfType('markdown'),
       ...this.app.workspace.getLeavesOfType(VIEW_TYPE_MINDMAP),
+      ...this.app.workspace.getLeavesOfType(VIEW_TYPE_ARGUMENT_WORKSHOP),
     ]);
     for (const [leaf, choice] of this.editors) {
       if (!choice.switching && (!leaves.has(leaf) || !showsFile(leaf, choice.file, 'markdown'))) {

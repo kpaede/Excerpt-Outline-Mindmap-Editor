@@ -226,10 +226,7 @@ function performOverlayUpdate(view: MindmapView): void {
 
     const md = box.createDiv({ prepend: true });
     box.classList.add('mindmap-overlay');
-    // Inserted before rendering. Markdown post-processors are free to skip
-    // work for elements that are not in the document - Excalidraw drops any
-    // embed whose placeholder is disconnected - and rendering into a detached
-    // div first left that up to how far into the render the first await lands.
+    // Markdown post-processors can skip disconnected nodes.
     renderNodeMarkdown(md, nodeToUse, view);
 
     attachDesktopNodeDndHandlers({

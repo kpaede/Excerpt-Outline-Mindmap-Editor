@@ -3,7 +3,6 @@ import type { OutlineNode } from '../utils/outline';
 import { openInternalLink } from '../utils/outline';
 import type { MindmapView } from './mindmap-view';
 import { waitForMeasurementStyles } from './measurement-styles';
-import { hasUnrenderedExcalidrawEmbed } from '../drawing/excalidraw-integration';
 import { nodeMarkdown } from '../editor/node-markdown';
 
 // Background Obsidian tabs throttle animation frames. A measurement must still
@@ -27,16 +26,10 @@ function waitForImages(container: HTMLElement): Promise<unknown> {
   }));
 }
 
-// Excalidraw renders its embeds through a global task queue shared with every
-// other embed in the app, so it can be slower than the in-process renderers
-// below. Only nodes that actually embed a drawing ever wait this long, and a
-// measurement taken too early is cached and stays visibly wrong.
-const EXCALIDRAW_WAIT_MS = 8000;
 const DEFAULT_WAIT_MS = 3000;
 
-async function waitForAsyncContent(view: MindmapView, container: HTMLElement): Promise<void> {
+async function waitForAsyncContent(container: HTMLElement): Promise<void> {
   const startTime = Date.now();
-  const sourcePath = view.file?.path ?? '';
 
   let attempts = 0;
   const maxAttempts = 80;
@@ -65,18 +58,15 @@ async function waitForAsyncContent(view: MindmapView, container: HTMLElement): P
       }
     }
 
-    const excalidrawPending = hasUnrenderedExcalidrawEmbed(view.app, container, sourcePath);
 
-    if (verovioReady && codeBlocksReady && !excalidrawPending) break;
-    if ((Date.now() - startTime) >= (excalidrawPending ? EXCALIDRAW_WAIT_MS : DEFAULT_WAIT_MS)) break;
+    if (verovioReady && codeBlocksReady) break;
+    if ((Date.now() - startTime) >= DEFAULT_WAIT_MS) break;
 
     await new Promise<void>((resolve) => window.setTimeout(resolve, 100));
     attempts++;
   }
 
-  // Collected only now: Excalidraw replaces its embed placeholder with a
-  // freshly created image, so an image list taken before the loop would miss
-  // exactly the element the node has to be sized around.
+  // Async renderers may have inserted images while we waited.
   await waitForImages(container);
   await measurementFrame();
 }
@@ -135,11 +125,7 @@ export async function measureNodesForLayout(
       if (font) tmpBox.setCssStyles({ fontFamily: font });
       const content = tmpBox.createDiv({ cls: 'markdown-rendered mindmap-node-content' });
       node.scaleFactor = undefined;
-      // Attached before rendering, not after. Obsidian's Markdown
-      // post-processors are free to skip work for disconnected nodes, and
-      // Excalidraw does exactly that - it drops any embed whose placeholder is
-      // not in the document, which left drawing nodes measured at the height
-      // of the embed's one-line fallback text.
+      // Markdown post-processors can skip disconnected nodes.
       measureContainer.appendChild(tmpBox);
       const stylesReady = await waitForMeasurementStyles(
         targetWidth, () => doc.defaultView!.getComputedStyle(tmpBox).maxWidth,
@@ -164,7 +150,7 @@ export async function measureNodesForLayout(
           // version the overlay will render.
           view.attachmentVersions.applyTo(tmpBox, view.app);
           if (tmpBox.querySelector('img, svg, iframe, .internal-embed, .verovio-container, pre code')) {
-            await waitForAsyncContent(view, tmpBox);
+            await waitForAsyncContent(tmpBox);
             nodesSinceYield = 0;
           }
 

@@ -1,3 +1,4 @@
+import { registerMapEmbeds } from './embeds/insert-map';
 import {
   Plugin,
   WorkspaceLeaf,
@@ -8,11 +9,12 @@ import {
 import { registerMigrationCommands } from './ui/modals/outline-migration-modal';
 import { OPEN_MINDMAP_LABEL, VIEW_TYPE_MINDMAP } from './constants';
 import { ViewModeController } from './integration/view-mode-controller';
-import { addToggleMindmapMenuItem } from './integration/context-menu';
+import { addEditorMindmapMenuItem, addToggleMindmapMenuItem } from './integration/context-menu';
 import { MindmapView } from './view/mindmap-view';
 import { renderMindmapEomeEmbed } from './embeds/eome-embed';
 import { exportMindmapViewToCanvas } from './commands/export-canvas';
 import { exportMindmapViewToPdf, exportMindmapViewToSvg } from './commands/export-vector';
+import { registerArgumentWorkshop } from './experimental/argument-workshop/integration';
 
 export default class MindmapPlugin extends Plugin {
   private viewModes!: ViewModeController;
@@ -20,6 +22,8 @@ export default class MindmapPlugin extends Plugin {
   async onload() {
     this.viewModes = new ViewModeController(this);
     registerMigrationCommands(this);
+    registerMapEmbeds(this);
+    registerArgumentWorkshop(this);
     this.registerView(
       VIEW_TYPE_MINDMAP,
       (leaf: WorkspaceLeaf) => new MindmapView(leaf, this)
@@ -27,6 +31,17 @@ export default class MindmapPlugin extends Plugin {
 
     this.registerMarkdownCodeBlockProcessor('mindmap-eome', async (source, el, ctx) => {
       await renderMindmapEomeEmbed(this, source, el, ctx);
+    });
+
+    this.addCommand({
+      id: 'open-classic-mindmap',
+      name: OPEN_MINDMAP_LABEL,
+      checkCallback: checking => {
+        const file = this.app.workspace.getActiveFile();
+        if (!file || file.extension !== 'md') return false;
+        if (!checking) void this.openMindmapReplacingLeaf(file);
+        return true;
+      },
     });
 
     this.addCommand({
@@ -90,14 +105,9 @@ export default class MindmapPlugin extends Plugin {
 
     this.registerEvent(
       this.app.workspace.on('editor-menu', (menu, _editor, info) => {
-        const file = info instanceof MarkdownView ? info.file : null;
-        if (!file || file.extension !== 'md') return;
+        if (!(info instanceof MarkdownView) || !info.file || info.file.extension !== 'md') return;
 
-        menu.addItem((item) => {
-          item
-            .setTitle(OPEN_MINDMAP_LABEL)
-            .onClick(() => void this.openMindmapReplacingLeaf(file, info instanceof MarkdownView ? info.leaf : undefined));
-        });
+        addEditorMindmapMenuItem(menu, this, info.file, info.leaf);
       })
     );
 
@@ -117,6 +127,10 @@ export default class MindmapPlugin extends Plugin {
 
   public async openMarkdownReplacingLeaf(file: TFile, source?: WorkspaceLeaf): Promise<void> {
     await this.viewModes.openEditor(file, source);
+  }
+
+  public async openWorkshopReplacingLeaf(file: TFile, source?: WorkspaceLeaf): Promise<void> {
+    await this.viewModes.openWorkshop(file, source);
   }
 
   private getActiveMindmapView(): MindmapView | null {

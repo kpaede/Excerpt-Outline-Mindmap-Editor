@@ -5,7 +5,7 @@ import { App, TFile } from 'obsidian';
  * currently showing.
  *
  * Two separate problems need this, and both produced the same symptom: an
- * edited drawing kept showing its previous state until the whole app was
+ * edited attachment kept showing its previous state until the whole app was
  * reloaded.
  *
  * The first is caching. Obsidian's resource URL for an attachment is not
@@ -15,12 +15,8 @@ import { App, TFile } from 'obsidian';
  * rebuild that follows discards those elements and renders the embed again;
  * the version has to be reapplied on every render instead.
  *
- * The second is timing. A drawing edited in another tab is written by whoever
- * owns that editor - Excalidraw saves on blur and on its own autosave
- * interval - so the write can land long after the user considers the drawing
- * saved, or before this view was listening. Comparing the mtime that was
- * rendered against the mtime on disk answers "is what I am showing current?"
- * without depending on catching an event at the right moment.
+ * A delayed save from another tab may finish before this view starts listening.
+ * Compare the rendered modification time to the current file on activation.
  */
 export class AttachmentVersions {
   private readonly renderedMtimes = new Map<string, number>();
@@ -100,4 +96,14 @@ export function embeddedAttachments(app: App, sourcePath: string): TFile[] {
     if (file instanceof TFile) files.push(file);
   }
   return files;
+}
+
+export function extractEmbedLinks(markdown: string): string[] {
+  const pattern = /!\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g;
+  const links: string[] = [];
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(markdown)) !== null) {
+    links.push(match[1].trim());
+  }
+  return links;
 }

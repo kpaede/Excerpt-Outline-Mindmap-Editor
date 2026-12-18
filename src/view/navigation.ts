@@ -29,39 +29,18 @@ export function navigateSelection(view: MindmapView, direction: NavigationDirect
     return;
   }
 
-  const current = flat.find(node => node.line === lastSelectedLine);
-  if (!current) {
-    view.selectNode(flat[0].line);
-    return;
-  }
+  const next = hierarchicalNeighbor(flat, lastSelectedLine, direction);
+  if (next !== undefined) view.selectNode(next);
+}
 
-  const parent = flat.find(node => node.children.some(child => child.line === current.line));
-
-  if (direction === 'up') {
-    if (parent) view.selectNode(parent.line);
-    return;
-  }
-
-  if (direction === 'down') {
-    if (current.children[0]) view.selectNode(current.children[0].line);
-    return;
-  }
-
-  if (!parent) return;
-
-  const siblingIndex = parent.children.findIndex(child => child.line === current.line);
-  if (siblingIndex < 0) return;
-
-  if (direction === 'left') {
-    const previousSibling = parent.children[siblingIndex - 1];
-    if (previousSibling) view.selectNode(previousSibling.line);
-    return;
-  }
-
-  if (direction === 'right') {
-    const nextSibling = parent.children[siblingIndex + 1];
-    if (nextSibling) view.selectNode(nextSibling.line);
-  }
+export function hierarchicalNeighbor(flat: readonly OutlineNode[], line: number, direction: NavigationDirection): number | undefined {
+  const current = flat.find(node => node.line === line);
+  if (!current) return flat[0]?.line;
+  if (direction === 'down') return current.children[0]?.line;
+  const parent = flat.find(node => node.children.some(child => child.line === line));
+  if (!parent || direction === 'up') return parent?.line;
+  const index = parent.children.findIndex(child => child.line === line);
+  return parent.children[index + (direction === 'left' ? -1 : 1)]?.line;
 }
 
 function navigateSpatial(view: MindmapView, direction: NavigationDirection): void {

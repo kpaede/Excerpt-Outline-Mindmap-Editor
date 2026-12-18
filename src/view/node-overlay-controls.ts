@@ -58,7 +58,7 @@ export function appendCheckboxToggle(box: HTMLElement, node: OutlineNode, view: 
   };
 }
 
-export function appendZoteroBadge(box: HTMLElement, node: OutlineNode): void {
+export function appendZoteroBadge(box: HTMLElement, node: Pick<OutlineNode,'text'>): void {
   const primaryZoteroLink = getPrimaryZoteroLink(node.text);
   if (!primaryZoteroLink) return;
 

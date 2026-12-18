@@ -1,16 +1,6 @@
 import { Menu } from 'obsidian';
 import type { OutlineNode } from '../utils/outline';
 import type { MindmapView } from './mindmap-view';
-import {
-  addDrawingAsChild,
-  addDrawingAsSibling,
-  addExcalidrawAsChild,
-  addExcalidrawAsSibling,
-  editNodeContent,
-  warmDrawingEditor,
-} from '../drawing/drawing-actions';
-import { isExcalidrawAvailable } from '../drawing/excalidraw-integration';
-
 export function showNodeContextMenu(
   view: MindmapView,
   event: MouseEvent,
@@ -41,7 +31,7 @@ export function showNodeContextMenu(
       item
         .setTitle('Edit')
         .setIcon('edit-3')
-        .onClick(() => void editNodeContent(view, targetNode));
+        .onClick(() => void view.enterEditModeForNodeByLine(targetNode.line));
     });
 
     if (copyCount > 0) menu.addSeparator();
@@ -84,44 +74,6 @@ export function showNodeContextMenu(
         .setIcon('git-pull-request-create')
         .onClick(() => void view.executeAddSiblingCommand(targetNode));
     });
-
-    // This menu is the last step before any of the drawing actions below, so
-    // it is where the editor's one-off module cost can be absorbed.
-    warmDrawingEditor();
-
-    menu.addItem((item) => {
-      item
-        .setTitle('Add drawing as child')
-        .setIcon('pen-tool')
-        .onClick(() => void addDrawingAsChild(view, targetNode));
-    });
-
-    menu.addItem((item) => {
-      item
-        .setTitle('Add drawing as sibling')
-        .setIcon('pen-tool')
-        .onClick(() => void addDrawingAsSibling(view, targetNode));
-    });
-
-    // Excalidraw is optional. Its entries appear only while the plugin is
-    // installed and enabled, so the menu never offers an action that cannot
-    // run. Existing Excalidraw nodes still render either way - that is
-    // Obsidian's embed pipeline, not this plugin's.
-    if (isExcalidrawAvailable(view.app)) {
-      menu.addItem((item) => {
-        item
-          .setTitle('Add Excalidraw drawing as child')
-          .setIcon('shapes')
-          .onClick(() => void addExcalidrawAsChild(view, targetNode));
-      });
-
-      menu.addItem((item) => {
-        item
-          .setTitle('Add Excalidraw drawing as sibling')
-          .setIcon('shapes')
-          .onClick(() => void addExcalidrawAsSibling(view, targetNode));
-      });
-    }
 
     if (view.supportsStructuralHeadings) {
       menu.addItem((item) => {

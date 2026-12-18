@@ -8,10 +8,6 @@ It is especially useful for literature excerpting, research notes, and other sit
 
 ---
 
-![](images/drawing.png)
-
----
-
 ## Core idea
 
 A thought contains Markdown content, a separate task state, and ordered child thoughts. Moving a thought moves its complete content and subtree. Everything is stored in a documented Markdown outline; there is no separate database.
@@ -61,9 +57,11 @@ All changes are written back to the Markdown file. You can switch between the mi
 
 ## Markdown data
 
-Existing, unversioned mindmaps retain their legacy list interpretation. Opening a file never migrates it. For multiline thoughts, run **Preview migration to multiline outline**, review the full result, and select **Back up and migrate**. The complete original is saved beside the note as a unique `.eome-backup` file. **Restore multiline migration backup** previews and restores a chosen backup, with another safety backup first. Unsupported legacy continuation text stops migration for manual review.
+Existing, unversioned mindmaps retain their legacy list interpretation. Opening a file never migrates it. For multiline thoughts, run **Preview migration to multiline outline**, review the full result, and select **Back up and migrate**. The complete original is saved beside the note as a unique `.eome-backup` file. **Restore note from before multiline conversion** previews and restores a chosen backup, with another safety backup first. Unsupported legacy continuation text stops migration for manual review.
 
 New multiline files use `eome-outline-format: 2` in frontmatter. Structural indentation uses tabs; continuation lines use the thought’s structural tabs plus two spaces. Internal Markdown lists and headings remain content. See the [complete grammar and migration rules](docs/multiline-format.md).
+
+Use `eome-view: mindmap` in a note's frontmatter to open it in the classic EOME mindmap. Existing `excerpt-outline-mindmap` settings still select that view. With `eome-view: markdown`, the note opens in Obsidian's editor. Select **In Argumentationswerkstatt öffnen** next to **Open as mindmap (EOME)** in the native pane menu to open the same Markdown file in the optional [argument workshop](docs/argument-workshop/README.md). Opening a view never converts the note. Set `eome-view: workshop` to make the workshop the preferred view. Both modes support the EOME v2 outline.
 
 Legacy example:
 
@@ -119,7 +117,7 @@ Hosts embedding a `MindmapView` can set `view.supportsStructuralHeadings = false
 
 ### Editing
 
-- Double-click a node, press **Enter**, or choose **Edit** in the context menu. **Edit** opens pure drawing nodes in their drawing editor. Nodes combining text and drawings open as complete Markdown.
+- Double-click a node, press **Enter**, or choose **Edit** in the context menu. The editor shows the complete Markdown, including embeds.
 - Double-click a heading to edit its raw Markdown heading text, including the leading `#` characters.
 - The editor is actually the full Obsidian editor.
 - Newly created child and sibling nodes enter edit mode automatically.
@@ -154,24 +152,6 @@ Existing or pasted multiline content always uses the full multiline editor, incl
 - Use the command **Export current mindmap to Canvas** to create an Obsidian Canvas from the active mindmap.
 - The export creates text cards for all nodes, connects parent and child nodes, and keeps task nodes as Markdown task list items.
 
-### Drawings
-
-- Use **Add drawing as child** or **Add drawing as sibling** in a node's context menu.
-- Apple Pencil input uses real browser pressure samples, coalesced pointer events, tilt metadata, pointer capture, and palm rejection. Mouse and touch continue to work without a Pencil.
-- Hold briefly at the end of a freehand stroke to straighten it. Lines and ellipses are fitted precisely; other strokes are simplified and smoothed without being forced into a standard shape.
-- A drawing node is a normal Obsidian SVG embed such as `![[Idea drawing.svg]]`.
-- The SVG attachment contains both the visible vector preview and versioned editable drawing data in its SVG `<metadata>` element. The parent Markdown file therefore stays readable, and the image remains visible even when the plugin is disabled.
-- **Edit** on a drawing node reopens that metadata in the editor; on a text node the same entry edits the text. Everything stays local to the vault.
-- Closing the editor with unsaved strokes asks whether to save, discard, or keep editing. Cancel, Escape, and clicking outside all go through that question.
-
-### Excalidraw drawings
-
-If the [Excalidraw](https://github.com/zsviczian/obsidian-excalidraw-plugin) plugin is installed and enabled, the node context menu additionally offers **Add Excalidraw drawing as child** and **Add Excalidraw drawing as sibling**. Without Excalidraw these entries do not appear, and the built-in drawing editor above is unaffected either way.
-
-- New drawings follow Excalidraw's own settings for the drawing folder and the file format, so they behave like any other drawing in your vault. The filename is derived from the node text, as it is for the built-in drawings.
-- The node embeds the drawing as a normal Obsidian embed such as `![[Idea drawing.excalidraw]]`, which Excalidraw renders in the mindmap like it does anywhere else.
-- **Edit** on such a node opens Excalidraw's own editor in a new tab. The mindmap re-renders that node shortly after the drawing is saved, without touching the rest of the map.
-
 ### Navigation
 
 - Pan with two fingers on a trackpad or by holding the middle mouse button.
@@ -205,7 +185,7 @@ If the [Excalidraw](https://github.com/zsviczian/obsidian-excalidraw-plugin) plu
 
 ## Embed a mindmap in another note
 
-Use a `mindmap-eome` code block with exactly one Markdown filename:
+Run **Mindmap einbetten** in the destination editor or use a `mindmap-eome` code block with exactly one Markdown filename:
 
 ````markdown
 ```mindmap-eome
@@ -215,7 +195,9 @@ mindmap.md
 
 The embedded mindmap is shown as a full read-only overview. Hover the top-right corner of the embed and select the icon to open that file in the regular editable mindmap view.
 
-Only the filename belongs inside the code block. Options, extra text, and multiple files are not supported.
+The classic `mindmap-eome` block takes just the filename.
+
+For an [argument workshop](docs/argument-workshop/README.md), choose **Argumentationskarte einbetten** or use an `argument-workshop-eome` block. Put the note path on the first line. By default the entire map fits the note width. Add a percentage such as `75%` on the second line to change its scale.
 
 ![](images/embedding.png)
 
@@ -231,8 +213,6 @@ The plugin offers mobile support. You can navigate, edit, and restructure your m
 
 - [Cytoscape.js](https://js.cytoscape.org/) for graph rendering
 - [Dagre](https://github.com/dagrejs/dagre) for automatic hierarchical layout
-- [Simple Whiteboard](https://github.com/ludovicm67/simple-whiteboard) for drawing tools and object editing
-- [perfect-freehand](https://github.com/steveruizok/perfect-freehand) for pressure-sensitive vector strokes
 
 Thanks to the developers.
 

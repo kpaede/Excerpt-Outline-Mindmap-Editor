@@ -6,7 +6,11 @@ type ClickHandlerElement = HTMLElement & {
   _clickHandler?: (event: MouseEvent) => void;
 };
 
+export const classicNodeWidth = 300;
+
 interface NodeOptionsView {
+  defaultWidth?: number;
+  commitWidth?: (width: number) => void;
   file?: TFile | null;
   frontmatterStorage?: FrontmatterStorage;
 }
@@ -20,6 +24,7 @@ export interface NodeOptions {
  * positioned next to the clicked button
  */
 export class NodeOptionsMenu {
+  private timer?: number;
   private container!: HTMLDivElement;
   private options: NodeOptions;
   private onSave: (options: NodeOptions) => void;
@@ -104,7 +109,7 @@ export class NodeOptionsMenu {
     this.container.createEl('h3', { text: 'Node options' });
 
     // Node Width Slider
-    this.addSliderSetting(
+    const slider = this.addSliderSetting(
       'Node Width',
       'Width of nodes in pixels',
       100,
@@ -116,6 +121,13 @@ export class NodeOptionsMenu {
         this.onSave(this.options);
       }
     );
+
+    const reset = this.container.createEl('button', { type:'button', text:'Reset to default', cls:'fullwidth-button' });
+    reset.onclick = () => {
+      slider.value = String(this.view?.defaultWidth ?? classicNodeWidth);
+      slider.dispatchEvent(new Event('input'));
+      slider.dispatchEvent(new Event('change'));
+    };
 
     // Close button
     const closeBtn = this.container.createEl('button', { text: 'Close' });
@@ -149,6 +161,7 @@ export class NodeOptionsMenu {
     
     const valueEl = controlDiv.createSpan({ text: `${getValue()}px` });
     
+    if (this.view?.commitWidth) slider.onchange = () => this.view?.commitWidth?.(Number(slider.value));
     slider.oninput = async () => {
       const newVal = Number(slider.value);
       setValue(newVal);
@@ -163,6 +176,7 @@ export class NodeOptionsMenu {
         }
       }
     };
+    return slider;
   }
 
   private addClickOutsideHandler() {
@@ -173,7 +187,7 @@ export class NodeOptionsMenu {
       }
     };
     
-    window.setTimeout(() => {
+    this.timer = window.setTimeout(() => {
       document.addEventListener('click', handler);
     }, 100);
     
@@ -183,6 +197,7 @@ export class NodeOptionsMenu {
   }
 
   public close() {
+    window.clearTimeout(this.timer);
     if (this.container) {
       // Remove click handler
       const container = this.container as ClickHandlerElement;

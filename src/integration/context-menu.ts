@@ -1,6 +1,6 @@
 import { Menu, TFile, type WorkspaceLeaf } from 'obsidian';
 import type MindmapPlugin from '../main';
-import { OPEN_MINDMAP_LABEL, VIEW_TYPE_MINDMAP } from '../constants';
+import { OPEN_MINDMAP_LABEL, VIEW_TYPE_ARGUMENT_WORKSHOP, VIEW_TYPE_MINDMAP, WORKSHOP_LABEL } from '../constants';
 import { findFileLeaf } from './view-mode-controller';
 
 export function addToggleMindmapMenuItem(
@@ -11,7 +11,8 @@ export function addToggleMindmapMenuItem(
 ) {
   const targetLeaf = findFileLeaf(plugin.app, file, sourceLeaf);
 
-  if (targetLeaf?.getViewState().type === VIEW_TYPE_MINDMAP) {
+  const type = targetLeaf?.getViewState().type;
+  if (targetLeaf && (type === VIEW_TYPE_MINDMAP || type === VIEW_TYPE_ARGUMENT_WORKSHOP)) {
     menu.addItem((item) => {
       item
         .setTitle('Open in editor')
@@ -30,4 +31,15 @@ export function addToggleMindmapMenuItem(
         });
     });
   }
+  if (type !== VIEW_TYPE_ARGUMENT_WORKSHOP) {
+    menu.addItem(item => item.setTitle(WORKSHOP_LABEL).setIcon('git-fork')
+      .onClick(() => plugin.openWorkshopReplacingLeaf(file, targetLeaf ?? undefined)));
+  }
+}
+
+export function addEditorMindmapMenuItem(menu: Menu, plugin: MindmapPlugin, file: TFile, leaf: WorkspaceLeaf): void {
+  menu.addItem(item => item.setTitle(OPEN_MINDMAP_LABEL)
+    .onClick(() => void plugin.openMindmapReplacingLeaf(file, leaf)));
+  menu.addItem(item => item.setTitle(WORKSHOP_LABEL)
+    .onClick(() => void plugin.openWorkshopReplacingLeaf(file, leaf)));
 }

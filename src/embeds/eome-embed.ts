@@ -230,6 +230,10 @@ export async function renderMindmapEomeEmbed(
     return;
   }
 
+  if (file.path===ctx.sourcePath || el.parentElement?.closest('.mindmap-eome-host')) {
+    renderError(el, 'Nested mindmaps are not supported.');
+    return;
+  }
   const markdown = await plugin.app.vault.read(file);
   const savedLayout = await new FrontmatterStorage(plugin.app).loadMindmapData(file, markdown);
   if (!isOutlineCompatible(markdown)) {

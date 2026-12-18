@@ -55,19 +55,17 @@ import {
   updateOverlays as updateOverlaysFn,
   startNodeEditing,
 } from './update-overlays';
-import { NodeOptions } from '../ui/menus/node-options-menu';
+import { classicNodeWidth, NodeOptions } from '../ui/menus/node-options-menu';
 import { DeleteNodeModal } from '../ui/modals/delete-node-modal';
 import { FrontmatterStorage } from '../storage/frontmatter-storage';
 import { commitDocument } from '../storage/document-writer';
 import { OutlineSession } from '../domain/outline-session';
 import { FORMAT_KEY, outlineVersion } from '../domain/outline-format';
 import { CommandHistory, MindmapCommand } from '../history/command-history';
-import { PenPreferenceStore } from '../drawing/pen-preferences';
-import { extractEmbedLinks } from '../drawing/drawing-link';
-import { AttachmentVersions, embeddedAttachments } from './attachment-versions';
+import { AttachmentVersions, embeddedAttachments, extractEmbedLinks } from './attachment-versions';
 
 // Long enough to collapse an autosave burst into one redraw, short enough
-// that a finished drawing appears to update as soon as it is saved.
+// that a modified attachment appears to update as soon as it is saved.
 const ATTACHMENT_REFRESH_DELAY_MS = 250;
 // Covers the window in which another plugin's own handler for the activation
 // event is still writing the file it was asked to save.
@@ -770,17 +768,15 @@ export class MindmapView extends TextFileView {
   };
 
   private nodeOptions: NodeOptions = {
-    nodeWidth: 300
+    nodeWidth: classicNodeWidth
   };
 
   /** Pen size and colour, persisted in the plugin's data.json across sessions. */
-  public readonly penPreferences: PenPreferenceStore;
 
   constructor(leaf: WorkspaceLeaf, plugin: MindmapPlugin) {
     super(leaf);
     this.frontmatterStorage = new FrontmatterStorage(this.app);
     this.commandHistory = new CommandHistory(this.app);
-    this.penPreferences = new PenPreferenceStore(plugin);
   }
 
   getViewType(): string {
@@ -1038,7 +1034,7 @@ export class MindmapView extends TextFileView {
       this.registerEvent(this.themeChangeRef);
     }
     if (!this.vaultModifyRef) {
-      this.vaultModifyRef = this.app.vault.on('modify', this.handleEmbeddedDrawingModified);
+      this.vaultModifyRef = this.app.vault.on('modify', this.handleEmbeddedAttachmentModified);
     }
     if (!this.activeLeafChangeRef) {
       this.activeLeafChangeRef = this.app.workspace.on('active-leaf-change', this.handleActiveLeafChange);
@@ -1071,15 +1067,9 @@ export class MindmapView extends TextFileView {
   };
 
   /**
-   * Drawings are written by whoever edits them - Excalidraw in its own tab,
-   * or this plugin's own editor - so nothing else tells this view that an
-   * embedded image changed on disk.
-   *
-   * Only the nodes embedding that one file are re-measured, which is what
-   * makes an immediate redraw affordable. The delay just collapses a burst of
-   * writes (Excalidraw autosaves while drawing) into a single redraw.
+   * Re-measure only nodes that embed the changed attachment.
    */
-  private readonly handleEmbeddedDrawingModified = (file: TAbstractFile): void => {
+  private readonly handleEmbeddedAttachmentModified = (file: TAbstractFile): void => {
     if (this.isViewClosed || !(file instanceof TFile)) return;
     if (!this.embedsFile(file) || !this.attachmentVersions.markCurrent(file)) return;
 
@@ -1088,12 +1078,7 @@ export class MindmapView extends TextFileView {
   };
 
   /**
-   * The vault event is not a reliable trigger on its own: an editor in another
-   * tab decides when it writes, and Excalidraw in particular saves on blur and
-   * on its own interval. Whenever this view is looked at again, the mtime the
-   * nodes were rendered with is compared against what is on disk, so a write
-   * that happened while this view was inactive is caught regardless of when
-   * its event arrived.
+   * Recheck attachments saved while the map was inactive.
    */
   private readonly handleActiveLeafChange = (leaf: WorkspaceLeaf | null): void => {
     if (this.isViewClosed || leaf !== this.leaf) return;
@@ -1102,11 +1087,7 @@ export class MindmapView extends TextFileView {
     this.requestOverlayGeometryFrame(this.refreshViewport);
     this.refreshStaleAttachments();
 
-    // Excalidraw saves the drawing you are leaving from inside its own handler
-    // for this same event, and awaits that write. At this point the file on
-    // disk can therefore still be the pre-edit one, and the mtime comparison
-    // above would conclude that nothing changed. Look again once the write
-    // has had a chance to land.
+    // Another editor may still be saving the file as the active tab changes.
     if (this.activationRecheckTimeout !== null) {
       window.clearTimeout(this.activationRecheckTimeout);
     }
@@ -1172,10 +1153,7 @@ export class MindmapView extends TextFileView {
    * Checks the resolved-link index first because this runs on every write in
    * the whole vault, then falls back to resolving the embeds in the outline.
    *
-   * The fallback matters: the index and the resolver can disagree. An
-   * Excalidraw drawing is linked as `X.excalidraw` while the file on disk is
-   * `X.excalidraw.md`, and it is getFirstLinkpathDest - not the index - that
-   * decided what actually got rendered into the node.
+   * The resolver can also find embeds missing from the index.
    */
   private embedsFile(file: TFile): boolean {
     const sourcePath = this.file?.path;
@@ -1361,7 +1339,7 @@ export class MindmapView extends TextFileView {
       this.pendingEditNodeLine = null;
       this.selectionHistory = [];
       this.generalSettings = { keyboardNavigation: 'hierarchical', showCheckboxesOnHover: false, inheritParentListTypeForChildren: false };
-      this.nodeOptions = { nodeWidth: 300 };
+      this.nodeOptions = { nodeWidth: classicNodeWidth };
       this.layoutOptions = createDefaultLayoutOptions();
       this.firstFitDone = false;
       this.historyFilePath = file.path;
@@ -2041,7 +2019,7 @@ export class MindmapView extends TextFileView {
    *
    * Naming the changed file matters for how fast this feels: every node whose
    * measurement is dropped has to be rendered and measured again, so clearing
-   * the whole cache makes a single edited drawing cost a full re-measurement
+   * the whole cache makes a single edited attachment cost a full re-measurement
    * of the map. Without a file the caller cannot say what changed and the
    * conservative full clear stands.
    */

@@ -1,0 +1,20 @@
+[sonntag]: Bibliothek soll sonntags öffnen.
+
+[bedarf]: Viele Berufstätige erreichen die Bibliothek nur am Wochenende.
+
+[zugangsregel]: Die Bibliothek soll öffnen, wenn Berufstätige sie sonst nicht erreichen.
+
+[personal]: Sonntagsdienst belastet das Personal.
+
+<zugang>
+
+(1) [bedarf]
+(2) [zugangsregel]
+----
+(3) [sonntag]
+
+<zugang>
+  +> [sonntag]
+
+[personal]
+  -> [sonntag]

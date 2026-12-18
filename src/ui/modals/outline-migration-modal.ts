@@ -1,4 +1,4 @@
-import { Modal, Notice, type App, type Plugin, type TFile } from 'obsidian';
+import { Modal, Notice, TFile, type App, type Plugin } from 'obsidian';
 import { previewMigration } from '../../domain/outline-migration';
 import { commitDocument, readDocument } from '../../storage/document-writer';
 
@@ -33,11 +33,16 @@ class OutlineMigrationModal extends Modal {
   onClose(): void { this.contentEl.empty(); }
 }
 
+function backupsOf(file:TFile) {
+  return file.parent?.children.filter((entry):entry is TFile=>entry instanceof TFile &&
+    entry.name.startsWith(file.name+'.') && /^\.\d+-\d+\.eome-backup$/.test(entry.name.slice(file.name.length))) ?? [];
+}
+
 class RestoreBackupModal extends Modal {
   constructor(app: App, private file: TFile) { super(app); }
   onOpen(): void {
     this.contentEl.createEl('h2', { text: 'Select a migration backup' });
-    const backups = this.app.vault.getFiles().filter(file => file.path.startsWith(this.file.path + '.') && file.path.endsWith('.eome-backup'));
+    const backups = backupsOf(this.file);
     if (!backups.length) this.contentEl.createEl('p', { text: 'No migration backups found for this file.' });
     for (const file of backups) {
       this.contentEl.createEl('button', { text: file.name }).onclick = async () => {
@@ -67,10 +72,12 @@ export function registerMigrationCommands(plugin: Plugin): void {
     },
   });
   plugin.addCommand({
-    id: 'restore-multiline-outline-backup', name: 'Restore multiline migration backup',
-    callback: () => {
+    id: 'restore-multiline-outline-backup', name: 'Restore note from before multiline conversion',
+    checkCallback: checking => {
       const file = plugin.app.workspace.getActiveFile();
-      if (file) new RestoreBackupModal(plugin.app, file).open();
+      if (!file || file.extension!=='md' || !backupsOf(file).length) return false;
+      if (!checking) new RestoreBackupModal(plugin.app, file).open();
+      return true;
     },
   });
 }
