@@ -173,17 +173,17 @@ describe('human-readable EOME argument outline', () => {
     const card = doc.definitions.get('bedarf')!;
     const distinct = appendCard(example, card.markdown, { placement: 'p-equal-text', entity: 's-equal-text', definition: { kind: 'statement', label: 'Bedarf' } });
     expect(readWorkshop(distinct).definitions.has('s-equal-text')).toBe(true);
-    expect(() => appendCard(example, card.markdown, card.properties)).toThrow(/Doppeltes Kartenvorkommen/);
-    expect(() => appendCard(example, card.markdown, { ...card.properties, placement: 'p-other' })).toThrow(/Doppelte Kartendefinition/);
-    expect(() => readWorkshop(example.replace('+> [sonntag]', '+> [sonntag] ^sonntag'))).toThrow(/Kartenkennung/);
+    expect(() => appendCard(example, card.markdown, card.properties)).toThrow(/Duplicate card placement/);
+    expect(() => appendCard(example, card.markdown, { ...card.properties, placement: 'p-other' })).toThrow(/Duplicate card definition/);
+    expect(() => readWorkshop(example.replace('+> [sonntag]', '+> [sonntag] ^sonntag'))).toThrow(/card ID/);
   });
   it('preserves unknown data through edit/move and refuses to guess its copy remapping', () => {
     const extended = example.replace('title: Bedarf', 'title: Bedarf\n\t\t\t  Erweiterung Status: vorgemerkt');
     const moved = moveCard(editEntity(extended, 'bedarf', richText), 'bedarf', 'arbeitsmaterial', true);
     expect(readWorkshop(moved).definitions.get('bedarf')!.properties.outlineExtensions).toEqual(['Erweiterung Status: vorgemerkt']);
     expect(() => copyStatement(moved, 'bedarf', 's-copy', 'p-copy')).toThrow(/remapping/);
-    expect(() => readWorkshop(example.replace('[befragung]', 'Unbekannt [befragung]'))).toThrow(/Kartenanfang/);
-    expect(() => readWorkshop(example.replace('+> [sonntag]', '== [sonntag]'))).toThrow(/noch nicht unterstützt/);
+    expect(() => readWorkshop(example.replace('[befragung]', 'Unbekannt [befragung]'))).toThrow(/Unknown card heading/);
+    expect(() => readWorkshop(example.replace('+> [sonntag]', '== [sonntag]'))).toThrow(/Unsupported relation notation/);
   });
   it('retains essay text as an orphan when its argument is removed', () => {
     let source = example;
@@ -250,8 +250,8 @@ describe('human-readable EOME argument outline', () => {
     const text = exportReadableMarkdown(checked);
     for (const edge of projectWorkshop(checked).edges) expect(text).toContain(`${edge.source} → ${edge.target}: ${edge.label}`);
     expect(text).toContain('problematisch');
-    expect(text).toContain('Prüfung: erledigt');
-    expect(text).toContain('Quellenart: Statistik');
+    expect(text).toContain('Review: complete');
+    expect(text).toContain('Source type: Statistic');
   });
   it('matches an explicitly bounded native Argdown fixture and reports omitted work data', () => {
     const sample = exportArgdownSample(example);

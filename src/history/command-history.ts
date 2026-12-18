@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { App, TFile } from 'obsidian';
 import { OutlineNode } from '../utils/outline';
 import { commitDocument } from '../storage/document-writer';
@@ -85,7 +86,7 @@ export class CommandHistory {
         if (generation === this.generation) this.currentIndex = redo ? index : index - 1;
         return result;
       } catch (error) {
-        console.error(redo ? 'Redo failed:' : 'Undo failed:', error);
+        console.error(redo ? t("Redo failed:", "Wiederholen fehlgeschlagen:") : t("Undo failed:", "Rückgängig machen fehlgeschlagen:"), error);
         return null;
       } finally {
         this.restoring = false;
@@ -103,27 +104,27 @@ export class CommandHistory {
     const command = this.history[this.currentIndex];
     switch (command.type) {
       case 'add-child':
-        return `Undo add child to "${command.nodeInfo.text.substring(0, 20)}..."`;
+        return t(`Undo add child to "${command.nodeInfo.text.substring(0, 20)}..."`, `Rückgängig · Unterknoten hinzufügen „${command.nodeInfo.text.substring(0, 20)}…“`);
       case 'add-sibling':
-        return `Undo add sibling to "${command.nodeInfo.text.substring(0, 20)}..."`;
+        return t(`Undo add sibling to "${command.nodeInfo.text.substring(0, 20)}..."`, `Rückgängig · Knoten auf gleicher Ebene hinzufügen „${command.nodeInfo.text.substring(0, 20)}…“`);
       case 'edit-node':
-        return `Undo edit "${command.nodeInfo.text.substring(0, 20)}..."`;
+        return t(`Undo edit "${command.nodeInfo.text.substring(0, 20)}..."`, `Rückgängig · Bearbeiten „${command.nodeInfo.text.substring(0, 20)}…“`);
       case 'delete-node':
-        return `Undo delete "${command.nodeInfo.text.substring(0, 20)}..."`;
+        return t(`Undo delete "${command.nodeInfo.text.substring(0, 20)}..."`, `Rückgängig · Löschen „${command.nodeInfo.text.substring(0, 20)}…“`);
       case 'delete-node-keep-children':
-        return `Undo delete node "${command.nodeInfo.text.substring(0, 20)}..." (kept children)`;
+        return t(`Undo delete node "${command.nodeInfo.text.substring(0, 20)}..." (kept children)`, `Rückgängig · Knoten löschen „${command.nodeInfo.text.substring(0, 20)}…“ (Unterknoten behalten)`);
       case 'move-subtree':
-        return `Undo move "${command.nodeInfo.text.substring(0, 20)}..."`;
+        return t(`Undo move "${command.nodeInfo.text.substring(0, 20)}..."`, `Rückgängig · Verschieben „${command.nodeInfo.text.substring(0, 20)}…“`);
       case 'add-child-text':
-        return `Undo add text child to "${command.nodeInfo.text.substring(0, 20)}..."`;
+        return t(`Undo add text child to "${command.nodeInfo.text.substring(0, 20)}..."`, `Rückgängig · Textunterknoten hinzufügen „${command.nodeInfo.text.substring(0, 20)}…“`);
       case 'add-heading':
-        return `Undo add heading before "${command.nodeInfo.text.substring(0, 20)}..."`;
+        return t(`Undo add heading before "${command.nodeInfo.text.substring(0, 20)}..."`, `Rückgängig · Überschrift davor einfügen „${command.nodeInfo.text.substring(0, 20)}…“`);
       case 'edit-heading':
-        return `Undo edit heading "${command.nodeInfo.text.substring(0, 20)}..."`;
+        return t(`Undo edit heading "${command.nodeInfo.text.substring(0, 20)}..."`, `Rückgängig · Überschrift bearbeiten „${command.nodeInfo.text.substring(0, 20)}…“`);
       case 'delete-heading':
-        return `Undo delete heading "${command.nodeInfo.text.substring(0, 20)}..."`;
+        return t(`Undo delete heading "${command.nodeInfo.text.substring(0, 20)}..."`, `Rückgängig · Überschrift löschen „${command.nodeInfo.text.substring(0, 20)}…“`);
       default:
-        return 'Undo last action';
+        return t("Undo last action", "Letzte Aktion rückgängig machen");
     }
   }
 
@@ -133,27 +134,27 @@ export class CommandHistory {
     const command = this.history[this.currentIndex + 1];
     switch (command.type) {
       case 'add-child':
-        return `Redo add child to "${command.nodeInfo.text.substring(0, 20)}..."`;
+        return t(`Redo add child to "${command.nodeInfo.text.substring(0, 20)}..."`, `Wiederholen · Unterknoten hinzufügen „${command.nodeInfo.text.substring(0, 20)}…“`);
       case 'add-sibling':
-        return `Redo add sibling to "${command.nodeInfo.text.substring(0, 20)}..."`;
+        return t(`Redo add sibling to "${command.nodeInfo.text.substring(0, 20)}..."`, `Wiederholen · Knoten auf gleicher Ebene hinzufügen „${command.nodeInfo.text.substring(0, 20)}…“`);
       case 'edit-node':
-        return `Redo edit "${command.nodeInfo.text.substring(0, 20)}..."`;
+        return t(`Redo edit "${command.nodeInfo.text.substring(0, 20)}..."`, `Wiederholen · Bearbeiten „${command.nodeInfo.text.substring(0, 20)}…“`);
       case 'delete-node':
-        return `Redo delete "${command.nodeInfo.text.substring(0, 20)}..."`;
+        return t(`Redo delete "${command.nodeInfo.text.substring(0, 20)}..."`, `Wiederholen · Löschen „${command.nodeInfo.text.substring(0, 20)}…“`);
       case 'delete-node-keep-children':
-        return `Redo delete node "${command.nodeInfo.text.substring(0, 20)}..." (kept children)`;
+        return t(`Redo delete node "${command.nodeInfo.text.substring(0, 20)}..." (kept children)`, `Wiederholen · Knoten löschen „${command.nodeInfo.text.substring(0, 20)}…“ (Unterknoten behalten)`);
       case 'move-subtree':
-        return `Redo move "${command.nodeInfo.text.substring(0, 20)}..."`;
+        return t(`Redo move "${command.nodeInfo.text.substring(0, 20)}..."`, `Wiederholen · Verschieben „${command.nodeInfo.text.substring(0, 20)}…“`);
       case 'add-child-text':
-        return `Redo add text child to "${command.nodeInfo.text.substring(0, 20)}..."`;
+        return t(`Redo add text child to "${command.nodeInfo.text.substring(0, 20)}..."`, `Wiederholen · Textunterknoten hinzufügen „${command.nodeInfo.text.substring(0, 20)}…“`);
       case 'add-heading':
-        return `Redo add heading before "${command.nodeInfo.text.substring(0, 20)}..."`;
+        return t(`Redo add heading before "${command.nodeInfo.text.substring(0, 20)}..."`, `Wiederholen · Überschrift davor einfügen „${command.nodeInfo.text.substring(0, 20)}…“`);
       case 'edit-heading':
-        return `Redo edit heading "${command.nodeInfo.text.substring(0, 20)}..."`;
+        return t(`Redo edit heading "${command.nodeInfo.text.substring(0, 20)}..."`, `Wiederholen · Überschrift bearbeiten „${command.nodeInfo.text.substring(0, 20)}…“`);
       case 'delete-heading':
-        return `Redo delete heading "${command.nodeInfo.text.substring(0, 20)}..."`;
+        return t(`Redo delete heading "${command.nodeInfo.text.substring(0, 20)}..."`, `Wiederholen · Überschrift löschen „${command.nodeInfo.text.substring(0, 20)}…“`);
       default:
-        return 'Redo last action';
+        return t("Redo last action", "Letzte Aktion wiederholen");
     }
   }
 
@@ -173,7 +174,7 @@ export class CommandHistory {
   public restoreHistoryState(state: { undoStack: MindmapCommand[]; redoStack: MindmapCommand[] }): void {
     // Validate the state object and arrays before restoring
     if (!state || typeof state !== 'object') {
-      console.warn('Invalid history state object, initializing empty history');
+      console.warn(t("Invalid history state object, initializing empty history", "Ungültiger Verlauf, leerer Verlauf wird erstellt"));
       this.clear();
       return;
     }

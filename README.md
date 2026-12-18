@@ -1,5 +1,9 @@
 # Excerpt-Outline-Mindmap-Editor
 
+**English** is the default interface language. To switch both views, open **Settings → Excerpt-Outline-Mindmap-Editor → Interface language**. The choice is saved in this vault. Existing notes keep their original text and subtype spellings. Try the [English workshop example](docs/argument-workshop/freedom.md).
+
+**Deutsch** wählst du unter **Einstellungen → Excerpt-Outline-Mindmap-Editor → Interface language → Deutsch**. Die Auswahl gilt für beide Ansichten und bleibt im Vault gespeichert. Die Texte deiner Notizen bleiben erhalten. [Anleitung zur Argumentationswerkstatt](docs/argument-workshop/README.md) · [Deutsches Beispiel](docs/argument-workshop/denklandschaft.md)
+
 Excerpt-Outline-Mindmap-Editor is an Obsidian plugin for working with Markdown outlines as visual mindmaps. It is built around a simple drag-and-drop workflow, that basically rearranges the underlying Markdown bullet points.
 
 It is especially useful for literature excerpting, research notes, and other situations where a spatial view makes it easy to navigate and structure quotes and thoughts. For this reason every node can also be greyed out with checkboxes.
@@ -61,7 +65,7 @@ Existing, unversioned mindmaps retain their legacy list interpretation. Opening 
 
 New multiline files use `eome-outline-format: 2` in frontmatter. Structural indentation uses tabs; continuation lines use the thought’s structural tabs plus two spaces. Internal Markdown lists and headings remain content. See the [complete grammar and migration rules](docs/multiline-format.md).
 
-Use `eome-view: mindmap` in a note's frontmatter to open it in the classic EOME mindmap. Existing `excerpt-outline-mindmap` settings still select that view. With `eome-view: markdown`, the note opens in Obsidian's editor. Select **In Argumentationswerkstatt öffnen** next to **Open as mindmap (EOME)** in the native pane menu to open the same Markdown file in the optional [argument workshop](docs/argument-workshop/README.md). Opening a view never converts the note. Set `eome-view: workshop` to make the workshop the preferred view. Both modes support the EOME v2 outline.
+Use `eome-view: mindmap` in a note's frontmatter to open it in the classic EOME mindmap. Existing `excerpt-outline-mindmap` settings still select that view. With `eome-view: markdown`, the note opens in Obsidian's editor. Select **Open in argument workshop** next to **Open as mindmap (EOME)** in the native pane menu to open the same Markdown file in the optional [argument workshop](docs/argument-workshop/README.md). Opening a view never converts the note. Set `eome-view: workshop` to make the workshop the preferred view. Both modes support the EOME v2 outline.
 
 Legacy example:
 
@@ -185,7 +189,7 @@ Existing or pasted multiline content always uses the full multiline editor, incl
 
 ## Embed a mindmap in another note
 
-Run **Mindmap einbetten** in the destination editor or use a `mindmap-eome` code block with exactly one Markdown filename:
+Run **Embed mind map** in the destination editor or use a `mindmap-eome` code block with exactly one Markdown filename:
 
 ````markdown
 ```mindmap-eome
@@ -197,7 +201,7 @@ The embedded mindmap is shown as a full read-only overview. Hover the top-right 
 
 The classic `mindmap-eome` block takes just the filename.
 
-For an [argument workshop](docs/argument-workshop/README.md), choose **Argumentationskarte einbetten** or use an `argument-workshop-eome` block. Put the note path on the first line. By default the entire map fits the note width. Add a percentage such as `75%` on the second line to change its scale.
+For an [argument workshop](docs/argument-workshop/README.md), choose **Embed argument map** or use an `argument-workshop-eome` block. Put the note path on the first line. By default the entire map fits the note width. Add a percentage such as `75%` on the second line to change its scale.
 
 ![](images/embedding.png)
 

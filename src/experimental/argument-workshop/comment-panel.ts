@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { panelField, type PanelContext } from './panel-markdown';
 import { documentIdGenerator } from './card-ids';
 import { Component, type TFile } from 'obsidian';
@@ -19,7 +20,7 @@ function colours(host: HTMLElement, entry: Feedback, update: (value: Feedback['v
     options.empty();
     button.setAttribute('aria-expanded','false');
     button.dataset.verdict = entry.verdict ?? '';
-    button.title = priorityLabels[priority.indexOf(entry.verdict)] + ' · Farbe ändern';
+    button.title = priorityLabels[priority.indexOf(entry.verdict)] + t(" · Change color", " · Farbe ändern");
     button.setAttribute('aria-label',button.title);
   }
   close();
@@ -87,21 +88,21 @@ export class CommentPanel extends Component {
       while (draft.dirty) {
         const snapshot = this.current?.() ?? this.snapshot;
         const card = snapshot?.document.definitions.get(entity);
-        if (!snapshot || !card) { this.status(entity,'Die Karte fehlt.'); return false; }
+        if (!snapshot || !card) { this.status(entity,t("The card is missing.", "Die Karte fehlt.")); return false; }
         const previous = draft.stored;
         const entry: Feedback = { id: previous?.id ?? documentIdGenerator(snapshot.document)('comment-' + entity,'comment'),
           text:commentMarkdown(draft.text),verdict:draft.verdict,...(previous?.done ? {done:true} : {}) };
         const before = draft.text;
         try {
-          this.status(entity,'Speichern …');
+          this.status(entity,t("Saving…", "Speichern …"));
           if (entry.text || previous || draft.marker) await this.save(s => writeDraft(s,entity,entry,previous,draft.index),snapshot,card.properties.placement);
         } catch (e) {
-          this.status(entity,e instanceof Error ? e.message : 'Speichern fehlgeschlagen.');
+          this.status(entity,e instanceof Error ? e.message : t("Save failed.", "Speichern fehlgeschlagen."));
           return false;
         }
         draft.stored = entry.text || previous || draft.marker ? entry : undefined;
         draft.dirty = draft.text !== before || draft.verdict !== entry.verdict;
-        this.status(entity,draft.stored ? 'Gespeichert' : '');
+        this.status(entity,draft.stored ? t("Saved", "Gespeichert") : '');
       }
       if (draft.finish) {
         this.drafts.delete(entity);
@@ -160,7 +161,7 @@ export class CommentPanel extends Component {
     list.ontoggle = () => { if (this.list === list) this.expanded = list.open; };
     const total = [...snapshot.threads.values()].reduce((sum, entries) => sum + entries.length, 0);
     list.hidden = !total;
-    list.createEl('summary', { text: 'Kommentare' });
+    list.createEl('summary', { text: t("Comments", "Kommentare") });
     for (const [entity, entries] of snapshot.threads) {
       const target = snapshot.document.definitions.get(entity);
       if (!target || !entries.length) continue;
@@ -197,10 +198,10 @@ export class CommentPanel extends Component {
           row.dataset.done = String(!!entry.done);
           const revise = (changes: Partial<Feedback>) => void this.commit(
             source => updateComment(source, entity, i, entry, changes), snapshot, at, error);
-          iconButton(row, entry.done ? 'Wieder öffnen' : 'Erledigt', entry.done ? 'undo' : 'check', () => revise({ done: !entry.done }));
+          iconButton(row, entry.done ? t("Reopen", "Wieder öffnen") : t("Resolve", "Erledigt"), entry.done ? 'undo' : 'check', () => revise({ done: !entry.done }));
           colours(row, entry, verdict => revise({ verdict }));
         }
-        iconButton(row, 'Kommentar entfernen', 'trash-2', () => void this.commit(
+        iconButton(row, t("Remove comment", "Kommentar entfernen"), 'trash-2', () => void this.commit(
           source => deleteComment(source, entity, i, entry), snapshot, at, error));
       });
     }
@@ -215,7 +216,7 @@ export class CommentPanel extends Component {
       await this.save(update,this.current?.() ?? snapshot,placement);
       this.refresh?.();
     } catch (e) {
-      error.setText(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.');
+      error.setText(e instanceof Error ? e.message : t("Save failed.", "Speichern fehlgeschlagen."));
     } finally { this.pending = false; }
   }
 
@@ -229,6 +230,7 @@ export class CommentPanel extends Component {
     this.field?.dispose();
     this.field = undefined;
     host.empty();
+    if (host.parentElement) host.parentElement.hidden = !!this.list?.hidden && !targetEntity;
     delete host.dataset.entity;
     const target = card && snapshot.document.definitions.get(card.entity);
     if (!placement || !card || !target || !acceptsBranch(snapshot.document, target, 'comment')) return;
@@ -248,7 +250,7 @@ export class CommentPanel extends Component {
       this.cancel = () => win.clearTimeout(timer);
     };
     this.field = panelField(host,this.context,{
-      label:'Kommentar zu ' + label, placeholder:'Kommentar schreiben …', text:draft.text,
+      label:t("Comment on ", "Kommentar zu ") + label, placeholder:t("Write a comment…", "Kommentar schreiben …"), text:draft.text,
       activate:()=>this.reveal(placement,draft.stored?.id ?? (draft.index===undefined ? undefined : String(draft.index))),
       change:changed,
       finish:()=>{ if (this.drafts.get(entity) === draft && (draft.dirty || draft.stored)) void this.flush(); },

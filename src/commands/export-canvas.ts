@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Notice, normalizePath, type TFile, type WorkspaceLeaf } from 'obsidian';
 import type MindmapPlugin from '../main';
 import { outlineToJsonCanvas, validateJsonCanvas } from '../domain/json-canvas';
@@ -9,19 +10,19 @@ export async function exportMindmapViewToCanvas(
   view: MindmapView
 ): Promise<void> {
   if (!view.file) {
-    new Notice('Canvas export needs an open mindmap.');
+    new Notice(t("Canvas export needs an open mindmap.", "Öffne für den Canvas-Export eine Mindmap."));
     return;
   }
 
   const markdown = view.getViewData();
   if (!isOutlineCompatible(markdown)) {
-    new Notice('This file is not a compatible mindmap outline.');
+    new Notice(t("This file is not a compatible mindmap outline.", "Diese Datei enthält keine kompatible Mindmap-Gliederung."));
     return;
   }
 
   const roots = parseOutline(markdown);
   if (flattenOutline(roots).length === 0) {
-    new Notice('This mindmap has no nodes to export.');
+    new Notice(t("This mindmap has no nodes to export.", "Diese Mindmap enthält keine exportierbaren Knoten."));
     return;
   }
 
@@ -30,11 +31,11 @@ export async function exportMindmapViewToCanvas(
     validateJsonCanvas(canvas);
     const canvasPath = await getAvailableCanvasPath(plugin, view.file);
     const canvasFile = await plugin.app.vault.create(canvasPath, `${JSON.stringify(canvas, null, 2)}\n`);
-    new Notice(`Created Canvas: ${canvasFile.name}`);
+    new Notice(t('Created Canvas: ', 'Canvas erstellt: ') + `${canvasFile.name}`);
     await openCanvasFile(plugin, canvasFile);
   } catch (error) {
-    console.error('Canvas export failed:', error);
-    new Notice('Canvas export failed.');
+    console.error(t("Canvas export failed:", "Canvas-Export fehlgeschlagen:"), error);
+    new Notice(t("Canvas export failed.", "Canvas-Export fehlgeschlagen."));
   }
 }
 

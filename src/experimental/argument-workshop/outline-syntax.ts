@@ -1,3 +1,5 @@
+import { knownTerm } from './terms';
+import { t } from '../../i18n';
 import { cardSubtypes } from './card-subtypes';
 import { readRelation, relationLines } from './relation-syntax';
 import { contentOf, contentKeys, structureKeys, type ContentType, type Structure } from './vocabulary';
@@ -34,13 +36,13 @@ export function isCardHeading(text: string): boolean {
 
 function parseRef(value: string): string {
   const match = new RegExp(`^${reference}$`).exec(value);
-  if (!match) throw new Error(`Ungültiger Kartenbezug: ${value}`);
+  if (!match) throw new Error(t('Invalid card reference: ', 'Ungültiger Kartenbezug: ') + `${value}`);
   return match[1] ?? match[2] ?? match[3];
 }
 
 function parseLink(entity: string, value: string, kind: LinkKind, links: Link[]): Link {
   const match = new RegExp(`^${reference}(?: +\\^(${name}))?$`).exec(value);
-  if (!match) throw new Error(`Ungültiges Beziehungsziel: ${value}`);
+  if (!match) throw new Error(t('Invalid relation target: ', 'Ungültiges Beziehungsziel: ') + `${value}`);
   const target = match[1] ?? match[2] ?? match[3];
   const base = `r-${entity}-${kind}-${target}`;
   let id = match[4] ?? base;
@@ -55,12 +57,12 @@ export function decodeArgumentCard(text: string): { markdown: string; properties
   const material = work.exec(heading);
   if (logical?.[4]) {
     const position = lines.length === 1 && /^(position|offset): (-?\d+), (-?\d+)$/.exec(lines[0]);
-    if (lines.length && !position) throw new Error('Ein Verweisvorkommen hat keinen eigenen Kartentext.');
+    if (lines.length && !position) throw new Error(t("A reference has no card text of its own.", "Ein Verweisvorkommen hat keinen eigenen Kartentext."));
     const entity = logical[1] ?? logical[2];
     return { markdown: `↪ ${entity}`, properties: { entity, placement: logical[4], ...(position ? {[position[1]]:{x:+position[2],y:+position[3]}} : {}) } };
   }
   const entity = logical?.[1] ?? logical?.[2] ?? step?.[3] ?? material?.[2];
-  if (!entity) throw new Error(`Unbekannter Kartenanfang: ${heading.slice(0, 100)}`);
+  if (!entity) throw new Error(t('Unknown card heading: ', 'Unbekannter Kartenanfang: ') + `${heading.slice(0, 100)}`);
   const kind: Kind = logical?.[1] ? 'statement' : logical?.[2] ? 'argument' : step ? 'inference' : workKinds[material![1] as keyof typeof workKinds];
   const definition: Definition = { kind, label: '' };
   const properties: Properties = { entity, placement: entity, definition };
@@ -93,12 +95,12 @@ export function decodeArgumentCard(text: string): { markdown: string; properties
       links.push(parseLink(entity, arrow?.[2] ?? field![2], relation, links));
       continue;
     }
-    if (/^(?:<\+|<-|<_|><|==)(?:\s|$)/.test(line)) throw new Error(`Beziehung in dieser Schreibweise noch nicht unterstützt: ${line}`);
+    if (/^(?:<\+|<-|<_|><|==)(?:\s|$)/.test(line)) throw new Error(t('Unsupported relation notation: ', 'Beziehung in dieser Schreibweise noch nicht unterstützt: ') + `${line}`);
     if (!field || !key) break;
     const value = field[2];
     if (key.startsWith('member-role ')) {
       const role = key.slice(12) as MemberRole;
-      if (!roleKeys.includes(role) || definition.memberRoles?.[role]) throw new Error('Unbekannte oder doppelte Mitgliedsrolle.');
+      if (!roleKeys.includes(role) || definition.memberRoles?.[role]) throw new Error(t("Unknown or duplicate member role.", "Unbekannte oder doppelte Mitgliedsrolle."));
       (definition.memberRoles ??= {})[role] = [...new Set(value.split(/,\s*/).map(parseRef))];
       continue;
     }
@@ -111,38 +113,38 @@ export function decodeArgumentCard(text: string): { markdown: string; properties
       const r = match && definition.relations?.find(item => item.id === match[1]);
       if (key === 'gloss' && match) {
         const subject = r ?? links.find(link => link.id === match[1]);
-        if (!subject || subject.caption) throw new Error('Unklarer Bezug der Beschriftung · ' + value);
+        if (!subject || subject.caption) throw new Error(t("Ambiguous label reference · ", "Unklarer Bezug der Beschriftung · ") + value);
         subject.caption = match[2];
         continue;
       }
-      if (!r || !match) throw new Error('Beziehung fehlt · ' + value);
+      if (!r || !match) throw new Error(t("Missing relation · ", "Beziehung fehlt · ") + value);
       if (key === 'process') r.process = parseRef(match[2]);
       else r.explanation = match[2];
       continue;
     }
-    if (seen.has(key)) throw new Error(`Doppelte Karteneigenschaft: ${key}`);
+    if (seen.has(key)) throw new Error(t('Duplicate card property: ', 'Doppelte Karteneigenschaft: ') + `${key}`);
     seen.add(key);
     switch (key) {
       case 'kind': definition.kind = value as Kind; break;
       case 'content':
-        if (!contentKeys.includes(value as ContentType)) throw new Error('Unbekannter Kartentyp · ' + value);
+        if (!contentKeys.includes(value as ContentType)) throw new Error(t("Unknown card type · ", "Unbekannter Kartentyp · ") + value);
         definition.content = value as ContentType; break;
       case 'subtype': definition.subtype = value; break;
       case 'classifications': definition.classifications = value.split(/,\s*/); break;
       case 'members': definition.members = value ? value.split(/,\s*/).map(parseRef) : []; break;
       case 'structure':
-        if (!structureKeys.includes(value as Structure)) throw new Error('Unbekannte Gruppe · ' + value);
+        if (!structureKeys.includes(value as Structure)) throw new Error(t("Unknown group · ", "Unbekannte Gruppe · ") + value);
         definition.structure = value as Structure; break;
       case 'caption': case 'summary': case 'citation': case 'context': definition[key] = value; break;
       case 'collapsed':
-        if (value !== 'true' && value !== 'false') throw new Error('Ungültiger Darstellungszustand.');
+        if (value !== 'true' && value !== 'false') throw new Error(t("Invalid display state.", "Ungültiger Darstellungszustand."));
         definition.collapsed = value === 'true'; break;
       case 'width':
-        if (!/^\d+$/.test(value) || +value < 100 || +value > 1600) throw new Error('Ungültige Breite.');
+        if (!/^\d+$/.test(value) || +value < 100 || +value > 1600) throw new Error(t("Invalid width.", "Ungültige Breite."));
         definition.width = +value; break;
       case 'title': definition.label = value; break;
       case 'role':
-        if (!roles.has(value)) throw new Error(`Unbekannte Rolle: ${value}`);
+        if (!roles.has(value)) throw new Error(t('Unknown role: ', 'Unbekannte Rolle: ') + `${value}`);
         definition.role = roles.get(value);
         break;
       case 'essay-part': definition.essayPart = value as Definition['essayPart']; break;
@@ -152,19 +154,19 @@ export function decodeArgumentCard(text: string): { markdown: string; properties
       case 'steps': definition.inferences = value ? value.split(/,\s*/).map(parseRef) : []; break;
       case 'inference': {
         const pair = value.split(/\s*=>\s*/);
-        if (pair.length !== 2) throw new Error('Erwartet [a] + [b] => [c].');
+        if (pair.length !== 2) throw new Error(t("Expected [a] + [b] => [c].", "Erwartet [a] + [b] => [c]."));
         definition.premises = pair[0].split(/\s*\+\s*/).map(parseRef);
         definition.conclusion = parseRef(pair[1]);
         break;
       }
       case 'placement': properties.placement = parseRef(value); break;
       case 'draft':
-        if (!['true', 'ja'].includes(value)) throw new Error('Erwartet „draft: true“.');
+        if (!['true', 'ja'].includes(value)) throw new Error(t("Expected “draft: true”.", "Erwartet „draft: true“."));
         properties.draft = true;
         break;
       case 'offset': case 'position': {
         const pair = /^(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?),\s*(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)$/i.exec(value);
-        if (!pair) throw new Error('Position erwartet zwei Koordinaten.');
+        if (!pair) throw new Error(t("Position requires two coordinates.", "Position erwartet zwei Koordinaten."));
         properties[key] = { x: Number(pair[1]), y: Number(pair[2]) };
         break;
       }
@@ -179,9 +181,9 @@ export function decodeArgumentCard(text: string): { markdown: string; properties
     const values = [...definition.classifications ?? []];
     if (definition.subtype !== undefined) values.push(definition.subtype);
     // Keep historical argument annotations intact when an unrelated field changes.
-    if (!type || (type!=='argument' && values.some(value => !cardSubtypes[type].includes(value)))) throw new Error('Unbekannter Kartenuntertyp.');
+    if (!type || (type!=='argument' && values.some(value => !knownTerm(cardSubtypes[type],value)))) throw new Error(t("Unknown card subtype.", "Unbekannter Kartenuntertyp."));
   }
-  if ((definition.members || definition.memberRoles) && !definition.structure) throw new Error('Mitglieder benötigen einen Rahmen.');
+  if ((definition.members || definition.memberRoles) && !definition.structure) throw new Error(t("Members require a frame.", "Mitglieder benötigen einen Rahmen."));
   if (links.length) definition.links = links;
   if (extensions.length) properties.outlineExtensions = extensions;
   validateProperties(properties);
@@ -236,10 +238,10 @@ export function encodeArgumentCard(markdown: string, properties: Properties): st
   if (location) fields.push(location);
   if (Array.isArray(properties.outlineExtensions)) {
     for (const line of properties.outlineExtensions) {
-      if (typeof line !== 'string' || !/^(?:Erweiterung|extension) [\p{L}\p{N}-]+: [^\r\n]*$/u.test(line)) throw new Error('Ungültige Erweiterungszeile.');
+      if (typeof line !== 'string' || !/^(?:Erweiterung|extension) [\p{L}\p{N}-]+: [^\r\n]*$/u.test(line)) throw new Error(t("Invalid extension line.", "Ungültige Erweiterungszeile."));
       fields.push(line);
     }
   }
-  if (fields.some(line => /[\r\n]/.test(line))) throw new Error('Eigenschaften müssen einzeilig sein.');
+  if (fields.some(line => /[\r\n]/.test(line))) throw new Error(t("Properties must fit on one line.", "Eigenschaften müssen einzeilig sein."));
   return [`${ref(entity)}:${first ? ' ' + first : ''}`, ...fields, ...(body.length ? ['', ...body] : [])].join('\n');
 }

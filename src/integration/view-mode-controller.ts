@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { TFile, type App, type Plugin, type WorkspaceLeaf } from 'obsidian';
 import { VIEW_TYPE_ARGUMENT_WORKSHOP, VIEW_TYPE_MINDMAP } from '../constants';
 import { preferredView, readViewProperties } from './note-view-preference';
@@ -105,7 +106,7 @@ export class ViewModeController {
     this.pending.set(leaf, request);
     request.timer = window.setTimeout(() => {
       request.timer = null;
-      void this.autoOpen(request).catch(error => console.error('Could not open mindmap:', error));
+      void this.autoOpen(request).catch(error => console.error(t("Could not open mindmap:", "Mindmap konnte nicht geöffnet werden:"), error));
     }, 80);
   }
 

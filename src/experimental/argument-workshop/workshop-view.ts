@@ -1,3 +1,4 @@
+import { t, onLanguageChange } from '../../i18n';
 import {insertOnLine,type InsertDrop} from './insert-on-line';
 import { copyCards, pasteCards } from './card-clipboard';
 import { pasteExcerpt, readExcerpt, registerExcerptPaste } from './excerpt-paste';
@@ -28,7 +29,7 @@ import { Component, TextFileView, Notice, Scope, TFile, type WorkspaceLeaf } fro
 import { VIEW_TYPE_ARGUMENT_WORKSHOP } from '../../constants';
 import type MindmapPlugin from '../../main';
 import { DocumentConflictError } from '../../storage/document-writer';
-import { WorkshopController, needsOutlinePreview, type WorkshopSnapshot } from './controller';
+import { WorkshopController, workshopSnapshot, needsOutlinePreview, type WorkshopSnapshot } from './controller';
 import { connectMissing, applyBranch, type BranchDrop } from './card-motion';
 import { reviseDefinition } from './operations';
 import { exportWorkshopSvg, defaultHeading, renderWorkshopMarkdown, iconButton, renderWorkshopMap, updateBadge } from './map-render';
@@ -100,7 +101,7 @@ export class WorkshopView extends TextFileView {
   }
   getViewType(): string { return VIEW_TYPE_ARGUMENT_WORKSHOP; }
   getIcon(): string { return 'git-fork'; }
-  getDisplayText(): string { return this.file ? `Argumentationswerkstatt · ${this.file.basename}` : 'Argumentationswerkstatt'; }
+  getDisplayText(): string { return this.file ? t('Argument workshop · ', 'Argumentationswerkstatt · ') + `${this.file.basename}` : t("Argument workshop", "Argumentationswerkstatt"); }
   // This view is selected by the note's format, not by the generic .md extension.
   canAcceptExtension(): boolean { return false; }
 
@@ -111,7 +112,7 @@ export class WorkshopView extends TextFileView {
     this.data = data;
     if (this.inline) {
       if (!this.controller?.busy && this.controller?.snapshot?.source !== data) {
-        this.showError('Die Datei wurde extern geändert. Dein Kartentext bleibt im Editor.');
+        this.showError(t("The file changed externally. Your card text remains in the editor.", "Die Datei wurde extern geändert. Dein Kartentext bleibt im Editor."));
       }
       return;
     }
@@ -166,11 +167,11 @@ export class WorkshopView extends TextFileView {
     if (this.inline && !await this.inline.finish()) {
       this.inline.retain();
       this.inline = undefined;
-      new Notice('Der Kartentext bleibt beim nächsten Öffnen in dieser Sitzung verfügbar.');
+      new Notice(t("The card text will be available when you reopen the document in this session.", "Der Kartentext bleibt beim nächsten Öffnen in dieser Sitzung verfügbar."));
     }
-    if (!await this.comments.flush()) new Notice('Der Kommentarentwurf bleibt für diese Sitzung erhalten.');
+    if (!await this.comments.flush()) new Notice(t("Your comment draft is retained for this session.", "Der Kommentarentwurf bleibt für diese Sitzung erhalten."));
     const essay = this.essay;
-    if (essay && !(await essay.flush())) new Notice('Der ungespeicherte Essayentwurf bleibt für diese Obsidian-Sitzung verfügbar.');
+    if (essay && !(await essay.flush())) new Notice(t("Your unsaved essay draft is retained for this Obsidian session.", "Der ungespeicherte Essayentwurf bleibt für diese Obsidian-Sitzung verfügbar."));
     if (this.controller !== controller) return;
     if (essay) this.removeChild(essay);
     this.essay = undefined;
@@ -196,6 +197,7 @@ export class WorkshopView extends TextFileView {
     const root = this.contentEl.createDiv({ cls: 'eome-arg-workshop' });
     const controls = this.addChild(new Component());
     this.controls = controls;
+    controls.register(onLanguageChange(()=>void this.refreshLanguage()));
     const owner = this.controller!;
     const saveOptions = async (changes: Parameters<typeof owner.updateSettings>[0]) => {
       if (this.controller !== owner || !await this.prepareInline()) return;
@@ -218,7 +220,7 @@ export class WorkshopView extends TextFileView {
     const dragStatus = root.createDiv({ cls: 'eome-arg-sr-only', attr: { role: 'status' } });
     const columns = root.createDiv({ cls: 'eome-arg-columns' });
     const palette = columns.createDiv({ cls: 'eome-arg-palette' });
-    const heading = palette.createDiv({ cls: 'eome-arg-palette-heading', text: 'Bausteine' });
+    const heading = palette.createDiv({ cls: 'eome-arg-palette-heading', text: t("Building blocks", "Bausteine") });
     const list = palette.createDiv({ cls: 'eome-arg-palette-list' });
     const mapFrame = columns.createDiv({ cls: 'eome-arg-map-frame mindmap-wrapper' });
     this.zoom = 'auto';
@@ -262,15 +264,15 @@ export class WorkshopView extends TextFileView {
     }));
     const bar = this.options.toolbar.buttonsGroup;
     bar.createDiv({ cls: 'toolbar-separator' });
-    iconButton(bar, 'Karten durchsuchen', 'search', () => void this.openSearch());
-    iconButton(bar, 'Markdown-Quelle öffnen', 'file-text', () => void this.openSource());
-    iconButton(bar, 'Exportieren', 'download', anchor => showWorkshopMenu(anchor, menu => {
-      for (const [format, title] of [['md', 'Markdown'], ['essay', 'Essay als Markdown'], ['svg', 'SVG'], ['argdown', 'Argdown (Teilmenge)']] as const) {
+    iconButton(bar, t("Search cards", "Karten durchsuchen"), 'search', () => void this.openSearch());
+    iconButton(bar, t("Open Markdown source", "Markdown-Quelle öffnen"), 'file-text', () => void this.openSource());
+    iconButton(bar, t("Export", "Exportieren"), 'download', anchor => showWorkshopMenu(anchor, menu => {
+      for (const [format, title] of [['md', 'Markdown'], ['essay', t("Essay as Markdown", "Essay als Markdown")], ['svg', 'SVG'], ['argdown', t("Argdown (subset)", "Argdown (Teilmenge)")]] as const) {
         if (format === 'essay' && (!owner.snapshot || !essayPlan(owner.snapshot).sections.length)) continue;
         menu.addItem(item => item.setTitle(title).onClick(() => void this.export(format).catch(error => this.showError(error))));
       }
     }));
-    this.map = mapFrame.createDiv({ cls: 'eome-arg-map', attr: { 'aria-label': 'Argumentkarte', role: 'region', tabindex: '0' } });
+    this.map = mapFrame.createDiv({ cls: 'eome-arg-map', attr: { 'aria-label': t("Argument map", "Argumentkarte"), role: 'region', tabindex: '0' } });
     controls.register(()=>this.cancelZoom());
     controls.registerDomEvent(this.map,'wheel',event=>{
       if ((event.target as Element).closest('input,textarea,select,.cm-editor,iframe,video,audio,[contenteditable=true]')) return;
@@ -286,12 +288,12 @@ export class WorkshopView extends TextFileView {
     registerExcerptPaste(controls,this.map,()=>this.selected,(key,text)=>void this.insertExcerpt(key,text));
     this.empty = mapFrame.createDiv({ cls: 'eome-arg-map-empty' });
     this.empty.hidden = true;
-    const start = this.button(this.empty, 'Karte anlegen', () => {
+    const start = this.button(this.empty, t("Create card", "Karte anlegen"), () => {
       this.placeTool();
     });
     start.addClass('mod-cta');
     const minimap = mapFrame.createEl('button', { cls: 'eome-arg-minimap', attr: {
-      type: 'button', 'aria-label': 'Kartenübersicht', title: 'Kartenübersicht',
+      type: 'button', 'aria-label': t("Map overview", "Kartenübersicht"), title: t("Map overview", "Kartenübersicht"),
     } });
     minimap.hidden = true;
     this.viewport = controls.addChild(new WorkshopViewport(this.map, minimap, () => this.clearSelection(),
@@ -340,7 +342,7 @@ export class WorkshopView extends TextFileView {
     review.hidden = true;
     this.review = new OutlineReview(review,()=>this.openSide());
     showRetainedText(this.controller!.file, side);
-    this.tabs = side.createDiv({ cls: 'eome-arg-tabs', attr: { 'aria-label': 'Textansicht', role: 'group' } });
+    this.tabs = side.createDiv({ cls: 'eome-arg-tabs', attr: { 'aria-label': t("Text view", "Textansicht"), role: 'group' } });
     for (const mode of Object.keys(panelLabels) as PanelMode[]) {
       const button = this.button(this.tabs, panelLabels[mode], () => {
         if (this.mode !== mode) void this.switchPanel(mode);
@@ -376,6 +378,18 @@ export class WorkshopView extends TextFileView {
       this.checkFocus = undefined;
       this.renderCheckFocus();
     });
+  }
+
+  private async refreshLanguage(): Promise<void> {
+    const controller = this.controller;
+    if (!controller?.snapshot || controller.busy || this.deletion || this.contentEl.querySelector('.is-reviewing')) return;
+    if (!await this.prepareInline() || this.controller!==controller || !controller.snapshot) return;
+    this.disposeRendering();
+    if (this.essay) this.removeChild(this.essay);
+    if (this.controls) this.removeChild(this.controls);
+    controller.snapshot = workshopSnapshot(controller.snapshot.source);
+    this.build();
+    this.render();
   }
 
   private async openSearch(): Promise<void> {
@@ -652,7 +666,7 @@ export class WorkshopView extends TextFileView {
     const d = base?.document.definitions.get(entity)?.properties.definition;
     const surface = anchor.closest<HTMLElement>('.eome-arg-surface');
     if (!d || !surface || !this.renderResources || this.inline) return;
-    editCaption(surface,anchor,this.renderResources,key === 'caption' ? 'Kartenbezeichnung' : 'Kartendetail',
+    editCaption(surface,anchor,this.renderResources,key === 'caption' ? t("Card label", "Kartenbezeichnung") : t("Card detail", "Kartendetail"),
       d[key] || fallback, text => void this.apply(source => reviseDefinition(source,entity,{
         [key]:key === 'label' ? text : text && text !== fallback ? text : undefined,
       }),undefined,base));
@@ -670,7 +684,7 @@ export class WorkshopView extends TextFileView {
     this.search?.setCards(snapshot?.graph.cards ?? []);
     this.options.toolbar.setHistory(!!snapshot && !!controller?.canUndo(), !!snapshot && !!controller?.canRedo());
     this.message.textContent = controller?.snapshot && needsOutlinePreview(controller.snapshot)
-      ? 'Vorschau · Beim ersten Speichern kannst du das Markdown prüfen.' : '';
+      ? t("Preview · You can review the Markdown before saving for the first time.", "Vorschau · Beim ersten Speichern kannst du das Markdown prüfen.") : '';
     this.empty.hidden = !snapshot || snapshot.graph.cards.some(c => c.definition?.kind !== 'essay');
     if (!controller || !snapshot) {
       this.panel.empty();
@@ -740,7 +754,7 @@ export class WorkshopView extends TextFileView {
           const edge = base.graph.edges.find(e=>e.id===id);
           if (!relation && !edge) return;
           const initial = relation ? gloss(relation) : edge!.label;
-          editCaption(rendered.surface,anchor,resources,'Beziehungsbezeichnung',initial,text => {
+          editCaption(rendered.surface,anchor,resources,t("Relation label", "Beziehungsbezeichnung"),initial,text => {
             const caption = text || undefined;
             if (relation) void this.apply(source => reviseRelation(source,id,r=>({...r,
               caption:caption === gloss({...r,caption:undefined}) ? undefined : caption})),undefined,base);
@@ -770,7 +784,7 @@ export class WorkshopView extends TextFileView {
     this.drag?.setSurface(snapshot, rendered.layout, rendered.surface);
     this.renderPanel(controller, snapshot);
     const drafts = snapshot.graph.cards.filter(card => card.draft).length;
-    this.options.toolbar.outlineStats.title = (`${this.cards.size} ${this.cards.size === 1 ? 'Karte' : 'Karten'}${drafts ? ` · ${drafts} im Entwurf` : ''}`);
+    this.options.toolbar.outlineStats.title = (`${this.cards.size} ${this.cards.size === 1 ? t("Card", "Karte") : t("Cards", "Karten")}${drafts ? t(` · ${drafts} drafts`, ` · ${drafts} im Entwurf`) : ''}`);
     this.renderSelection();
   }
 
@@ -827,9 +841,9 @@ export class WorkshopView extends TextFileView {
       button.setAttribute('aria-pressed', String(button.dataset.mode === this.mode));
       if (button.dataset.mode === 'check') {
         const n = workshopChecks(snapshot).openCards;
-        button.setText(n ? 'Check · ' + n : 'Check');
-        button.title = (n === 1 ? 'Eine Karte' : n + ' Karten') + ' mit offenen Hinweisen oder Kommentaren';
-        button.setAttribute('aria-label', 'Check · ' + button.title);
+        button.setText(n ? t("Check · ", "Prüfung · ") + n : t("Check", "Prüfung"));
+        button.title = (n === 1 ? t("One card", "Eine Karte") : n + t(" cards", " Karten")) + t(" with open issues or comments", " mit offenen Hinweisen oder Kommentaren");
+        button.setAttribute('aria-label', t("Check · ", "Prüfung · ") + button.title);
       }
     });
   }
@@ -850,7 +864,7 @@ export class WorkshopView extends TextFileView {
     try {
       text=provided ?? await readExcerpt(this.map.win.navigator.clipboard);
     } catch {
-      new Notice('Zwischenablage nicht lesbar. Wähle die Karte und füge mit Strg oder Cmd + V ein.');
+      new Notice(t("Cannot read the clipboard. Select a card and paste with Ctrl or Cmd + V.", "Zwischenablage nicht lesbar. Wähle die Karte und füge mit Strg oder Cmd + V ein."));
       return;
     }
     if (this.closing || this.controller!==controller) return;
@@ -1008,27 +1022,27 @@ export class WorkshopView extends TextFileView {
     const expected = new Set(this.selection);
     showWorkshopMenu(anchor, menu => {
       const add = (title: string, icon: string, action: () => void) => menu.addItem(item => item.setTitle(title).setIcon(icon).onClick(action));
-      const remove = () => add(expected.size > 1 ? expected.size + ' Karten löschen' : card.properties.definition?.structure ? 'Komplex entfernen' : 'Karte löschen', 'trash-2', () => {
+      const remove = () => add(expected.size > 1 ? expected.size + t(" cards to delete", " Karten löschen") : card.properties.definition?.structure ? t("Remove complex", "Komplex entfernen") : t("Delete card", "Karte löschen"), 'trash-2', () => {
         if (expected.size === this.selection.size && [...expected].every(id => this.selection.has(id))) this.deleteSelection();
       });
       const action = card.properties.definition?.kind==='inference' && separate(target.snapshot, placement);
       if (action && expected.size === 1) add(action.label, 'split', () => void this.apply(action.apply, action.select, target.snapshot));
       if (expected.size > 1) {
-        add(expected.size+' Karten kopieren','copy',()=>void this.copyCards(expected));
+        add(expected.size+t(" cards to copy", " Karten kopieren"),'copy',()=>void this.copyCards(expected));
         const ids = new Set(target.snapshot.graph.cards.filter(c => expected.has(c.placement)).map(c => c.entity));
         const joint = jointSelection(target.snapshot.relations, ids);
-        if (joint) add('Beziehungen zusammenführen', 'combine', () => void this.apply(joint, placement, target.snapshot));
+        if (joint) add(t("Merge relations", "Beziehungen zusammenführen"), 'combine', () => void this.apply(joint, placement, target.snapshot));
         remove();
         return;
       }
       if (canonical) {
         const entity=canonical.properties.entity;
-        add('Text bearbeiten', 'pencil', () => void this.editText(entity,placement));
-        add('Kommentieren', 'message-square', () => void this.showComments(placement));
-        add('Eigenschaften', 'settings', () => void this.edit(entity));
+        add(t("Edit text", "Text bearbeiten"), 'pencil', () => void this.editText(entity,placement));
+        add(t("Comment", "Kommentieren"), 'message-square', () => void this.showComments(placement));
+        add(t("Properties", "Eigenschaften"), 'settings', () => void this.edit(entity));
         menu.addSeparator();
-        add('Kopieren','copy',()=>void this.copyCards(expected));
-        add('Als Unterkarte einfügen','clipboard-paste',()=>void this.insertExcerpt(placement));
+        add(t("Copy", "Kopieren"),'copy',()=>void this.copyCards(expected));
+        add(t("Insert as child", "Als Unterkarte einfügen"),'clipboard-paste',()=>void this.insertExcerpt(placement));
         menu.addSeparator();
         cardActions(menu,target,card,canonical);
       }
@@ -1117,7 +1131,7 @@ export class WorkshopView extends TextFileView {
         const card = snapshot?.graph.cards.find(c => c.placement === at);
         const target = card && snapshot?.document.definitions.get(card.entity);
         if (!at || !snapshot || !card || !target || !acceptsBranch(snapshot.document, target, 'comment')) {
-          throw new Error('Wähle eine einzelne Karte für den Kommentar.');
+          throw new Error(t("Select one card for the comment.", "Wähle eine einzelne Karte für den Kommentar."));
         }
         await this.showComments(at, item);
         return;
@@ -1171,11 +1185,11 @@ export class WorkshopView extends TextFileView {
   private async commitEdit(transform: (source: string) => string, selected?: string | (() => string), snapshot?: WorkshopController['snapshot']): Promise<void> {
     const controller = this.controller;
     if (!controller?.snapshot) throw new DocumentConflictError();
-    if (!await this.finishInline()) throw new Error('Der Kartentext ist noch nicht gespeichert.');
+    if (!await this.finishInline()) throw new Error(t("Card text has not been saved yet.", "Der Kartentext ist noch nicht gespeichert."));
     const beforeComments = controller.snapshot;
-    if (!await this.comments.flush()) throw new Error('Der Kommentar ist noch nicht gespeichert.');
+    if (!await this.comments.flush()) throw new Error(t("The comment has not been saved yet.", "Der Kommentar ist noch nicht gespeichert."));
     if (snapshot === beforeComments) snapshot = controller.snapshot;
-    if (!(await this.essay?.flush())) throw new Error('Sichere zuerst den offenen Essayentwurf.');
+    if (!(await this.essay?.flush())) throw new Error(t("Save the open essay draft first.", "Sichere zuerst den offenen Essayentwurf."));
     if (controller !== this.controller) throw new DocumentConflictError();
     // A modal or gesture must not commit choices made against an older snapshot.
     await controller.mutate(transform, snapshot);
@@ -1226,13 +1240,13 @@ export class WorkshopView extends TextFileView {
     const argdown = format === 'argdown' ? exportArgdownSample(source) : undefined;
     const text = format === 'essay' ? essayMarkdown(snapshot) : argdown?.text ?? (format === 'md' ? exportReadableMarkdown(source) : exportWorkshopSvg(this.contentEl.ownerDocument, snapshot));
     const base = controller.file.path.replace(/\.md$/i, '') + (format === 'essay' ? '-essay' : '-export');
-    if (format === 'essay' && !text.trim()) { new Notice('Schreibe zuerst einen Essayabsatz.'); return; }
+    if (format === 'essay' && !text.trim()) { new Notice(t("Write an essay paragraph first.", "Schreibe zuerst einen Essayabsatz.")); return; }
     const extension = format === 'essay' ? 'md' : format;
     let path = `${base}.${extension}`;
     for (let n = 2; await this.app.vault.adapter.exists(path); n++) path = `${base}-${n}.${extension}`;
     await this.app.vault.create(path, text);
-    new Notice(`Export gespeichert: ${path}`);
-    if (argdown) this.message.textContent = `Argdown-Teilmenge. Ausgelassen: ${argdown.omissions.join(' · ')}`;
+    new Notice(t('Export saved: ', 'Export gespeichert: ') + `${path}`);
+    if (argdown) this.message.textContent = t('Argdown subset. Omitted: ', 'Argdown-Teilmenge. Ausgelassen: ') + `${argdown.omissions.join(' · ')}`;
   }
 
   private button(host: HTMLElement, text: string, action: () => void): HTMLButtonElement {
@@ -1242,7 +1256,7 @@ export class WorkshopView extends TextFileView {
   }
   private showError(error: unknown): void {
     this.message.textContent = error instanceof DocumentConflictError
-      ? 'Die Datei wurde geändert. Kopiere deinen Entwurf und drücke Esc, um die aktuelle Fassung zu laden.'
-      : error instanceof Error ? error.message : 'Änderung fehlgeschlagen.';
+      ? t("The file has changed. Copy your draft and press Esc to load the current version.", "Die Datei wurde geändert. Kopiere deinen Entwurf und drücke Esc, um die aktuelle Fassung zu laden.")
+      : error instanceof Error ? error.message : t("Change failed.", "Änderung fehlgeschlagen.");
   }
 }

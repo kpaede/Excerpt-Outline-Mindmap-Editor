@@ -1,3 +1,4 @@
+import './german-workshop';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { workshopSnapshot } from '../src/experimental/argument-workshop/controller';

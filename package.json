@@ -1,7 +1,7 @@
 {
 	"name": "Excerpt-Outline-Mindmap-Editor",
-	"version": "0.2.6",
-	"description": "A visual drag-n-drop mindmap editor (with markdown outline under the hood).",
+	"version": "0.3.0",
+	"description": "Edit Markdown outlines as mind maps and argument maps, review comments, and write essays.",
 	"main": "main.js",
 	"scripts": {
 		"dev": "node esbuild.config.mjs",

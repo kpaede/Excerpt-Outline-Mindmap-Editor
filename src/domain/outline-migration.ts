@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { flattenOutline, isOutlineCompatible, parseOutline } from '../utils/outline';
 import { frontmatterEnd, outlineVersion, serializeOutline } from './outline-format';
 
@@ -7,7 +8,7 @@ export function previewMigration(before: string): MigrationPreview {
   const roots = parseOutline(before);
   const nodes = flattenOutline(roots);
   if (outlineVersion(before) === 2) return { before, after: before, nodeCount: nodes.length };
-  if (!isOutlineCompatible(before)) throw new Error('Legacy file contains ambiguous continuation text. Original retained; review it in Markdown first.');
+  if (!isOutlineCompatible(before)) throw new Error(t("Legacy file contains ambiguous continuation text. Original retained; review it in Markdown first.", "Die ältere Datei enthält mehrdeutige Fortsetzungen. Das Original bleibt erhalten. Prüfe es zuerst in Markdown."));
   const lines = before.split(/\r?\n/);
   const newline = before.includes('\r\n') ? '\r\n' : '\n';
   // Preserve each non-node line verbatim, including headings and frontmatter.
@@ -28,7 +29,7 @@ export function previewMigration(before: string): MigrationPreview {
   const after = migrated.join(newline);
   const check = flattenOutline(parseOutline(after));
   if (check.length !== nodes.length || check.some((node, index) => node.text !== nodes[index].text || node.checkbox !== nodes[index].checkbox || node.children.length !== nodes[index].children.length)) {
-    throw new Error('Migration verification failed. Original retained.');
+    throw new Error(t("Migration verification failed. Original retained.", "Prüfung der Umstellung fehlgeschlagen. Das Original bleibt erhalten."));
   }
   return { before, after, nodeCount: nodes.length };
 }

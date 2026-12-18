@@ -1,5 +1,6 @@
-export const linePatterns = { solid:'Durchgezogen', dashed:'Gestrichelt', dotted:'Gepunktet' };
-export const lineWeights = { thin:'Dünn', medium:'Mittel', thick:'Dick', heavy:'Sehr dick' };
+import { t, localizedLabels } from '../../i18n';
+export const linePatterns = localizedLabels(() => ({ solid:t("Solid", "Durchgezogen"), dashed:t("Dashed", "Gestrichelt"), dotted:t("Dotted", "Gepunktet") }));
+export const lineWeights = localizedLabels(() => ({ thin:t("Thin", "Dünn"), medium:t("Medium", "Mittel"), thick:t("Thick", "Dick"), heavy:t("Very thick", "Sehr dick") }));
 export type LinePattern = keyof typeof linePatterns;
 export type LineWeight = keyof typeof lineWeights;
 

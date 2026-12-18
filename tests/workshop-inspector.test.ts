@@ -1,3 +1,4 @@
+import './german-workshop';
 import { describe, expect, it } from 'vitest';
 import { WorkshopController, workshopSnapshot } from '../src/experimental/argument-workshop/controller';
 import { beginCard, finishCard } from '../src/experimental/argument-workshop/card-edit';
@@ -156,5 +157,5 @@ it('preserves frontmatter comments and refuses to overwrite a nested structure',
   const input = '---\nexcerpt-outline-mindmap: nodeWidth:180 # layout\n  # important\ntitle: Keep\n---\n- Text';
   expect(FrontmatterStorage.withSettings(input, { nodeWidth: 250 })).toBe(input.replace('180', '250'));
   const nested = input.replace('nodeWidth:180', '').replace('  # important', '  # important\n  custom: keep');
-  expect(() => FrontmatterStorage.withSettings(nested, { nodeWidth: 250 })).toThrow(/nested/);
+  expect(() => FrontmatterStorage.withSettings(nested, { nodeWidth: 250 })).toThrow(/verschachtelte/);
 });

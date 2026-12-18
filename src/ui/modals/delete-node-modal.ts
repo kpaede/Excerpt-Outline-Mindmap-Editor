@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { Modal, App } from 'obsidian';
 
 export type DeleteOption = "full" | "single" | null;
@@ -15,9 +16,9 @@ export class DeleteNodeModal extends Modal {
     
     const container = contentEl.createDiv({ cls: 'delete-node-modal-container' });
     
-    const fullBtn = container.createEl("button", { text: "Delete node and all children" });
-    const singleBtn = container.createEl("button", { text: "Delete only current node (keep children)" });
-    const cancelBtn = container.createEl("button", { text: "Cancel" });
+    const fullBtn = container.createEl("button", { text: t("Delete node and all children", "Knoten mit allen Unterknoten löschen") });
+    const singleBtn = container.createEl("button", { text: t("Delete only current node (keep children)", "Nur diesen Knoten löschen (Unterknoten behalten)") });
+    const cancelBtn = container.createEl("button", { text: t("Cancel", "Abbrechen") });
     
     fullBtn.onclick = () => { this.close(); this.onConfirm("full"); };
     singleBtn.onclick = () => { this.close(); this.onConfirm("single"); };

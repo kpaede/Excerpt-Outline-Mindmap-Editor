@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { WorkshopDocument, Definition, MemberRole } from './model';
 import { roleKeys } from './model';
 import type { Structure } from './vocabulary';
@@ -14,7 +15,7 @@ export function frameMembers(doc: WorkshopDocument) {
     const children = node.children.map(n=>byLine.get(n.line)).filter((id): id is string=>!!id);
     const list = [...new Set([...children,...p.definition.members ?? []])];
     for (const member of list) {
-      if (owners.has(member)) throw new Error('Zwei Rahmen beanspruchen [' + member + '].');
+      if (owners.has(member)) throw new Error(t("Two frames claim [", "Zwei Rahmen beanspruchen [") + member + '].');
       owners.set(member,p.placement);
     }
     for (const role of frameRoles(p.definition)) {
@@ -28,7 +29,7 @@ export function frameMembers(doc: WorkshopDocument) {
     const chain = new Set<string>();
     while (owners.has(id)) {
       id = owners.get(id)!;
-      if (chain.has(id)) throw new Error('Zyklische Gruppierung.');
+      if (chain.has(id)) throw new Error(t("Cyclic grouping.", "Zyklische Gruppierung."));
       chain.add(id);
     }
     return chain;
@@ -43,12 +44,12 @@ export function assignMember(source: string, placement: string, group?: string) 
   const old = frames.owners.get(placement);
   const target = group && doc.definitions.get(group);
   if (group && (!target || !target.properties.definition?.structure || target.properties.placement === placement ||
-      frames.ancestors(target.properties.placement).has(placement))) throw new Error('Unzulässige Verschachtelung.');
+      frames.ancestors(target.properties.placement).has(placement))) throw new Error(t("Invalid nesting.", "Unzulässige Verschachtelung."));
   if (old && target && old === target.properties.placement) return source;
   if (old) {
     const parent = doc.cards.find(c=>c.properties.placement === old)!;
     const list = parent.properties.definition?.members;
-    if (!list?.includes(placement)) throw new Error('Nimm diese Unterkarte zuerst aus dem Rahmen.');
+    if (!list?.includes(placement)) throw new Error(t("Remove this child from the frame first.", "Nimm diese Unterkarte zuerst aus dem Rahmen."));
     source = reviseDefinition(source,parent.properties.entity,withoutMembers(parent.properties.definition!,new Set([placement])));
   }
   if (target) source = reviseDefinition(source,target.properties.entity,{
@@ -59,9 +60,9 @@ export function assignMember(source: string, placement: string, group?: string) 
 
 
 export function frameRoles(definition: Definition): {key:MemberRole;label:string}[] {
-  if (definition.structure === 'argument') return [{key:'premise',label:'Prämisse'},{key:'conclusion',label:'Konklusion'}];
-  if (definition.structure === 'development') return [{key:'initial',label:'Ausgangsbestimmung'},
-    {key:'moment',label:'Entwicklungsmoment'},{key:'result',label:'Ergebnis'}];
+  if (definition.structure === 'argument') return [{key:'premise',label:t("Premise", "Prämisse")},{key:'conclusion',label:t("Conclusion", "Konklusion")}];
+  if (definition.structure === 'development') return [{key:'initial',label:t("Initial determination", "Ausgangsbestimmung")},
+    {key:'moment',label:t("Moment of development", "Entwicklungsmoment")},{key:'result',label:t("Result", "Ergebnis")}];
   return [];
 }
 
@@ -76,7 +77,7 @@ export function toggleRole(source: string, placement: string, key: MemberRole) {
   const owner = frameMembers(doc).owners.get(placement);
   const parent = doc.cards.find(c=>c.properties.placement===owner)?.properties;
   const frame = parent?.definition;
-  if (!parent || !frame || !frameRoles(frame).some(role=>role.key === key)) throw new Error('Diese Rolle gehört zu einem anderen Komplex.');
+  if (!parent || !frame || !frameRoles(frame).some(role=>role.key === key)) throw new Error(t("This role belongs to another complex.", "Diese Rolle gehört zu einem anderen Komplex."));
   const ids = new Set(frame.memberRoles?.[key]);
   if (ids.has(placement)) ids.delete(placement);
   else ids.add(placement);
@@ -85,6 +86,6 @@ export function toggleRole(source: string, placement: string, key: MemberRole) {
 
 export function changeComplex(source: string, entity: string, structure: Exclude<Structure,'visual'>) {
   const definition = readWorkshop(source).definitions.get(entity)?.properties.definition;
-  if (!definition?.structure || definition.structure === 'visual') throw new Error('Wähle einen Komplex.');
+  if (!definition?.structure || definition.structure === 'visual') throw new Error(t("Select a complex.", "Wähle einen Komplex."));
   return reviseDefinition(source,entity,{structure});
 }

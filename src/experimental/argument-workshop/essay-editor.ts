@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { Component, Notice, type TFile } from 'obsidian';
 import type { WorkshopController, WorkshopSnapshot } from './controller';
 import { essayMarkdown, essayPlan, writeParagraph, type EssayField } from './essay-plan';
@@ -49,26 +50,26 @@ export class EssayEditor extends Component {
     this.discard = undefined;
     const { sections, unplaced } = essayPlan(snapshot);
     const copy = async (text: string) => {
-      try { await host.win.navigator.clipboard.writeText(text); new Notice('Text kopiert.'); }
-      catch { new Notice('Kopieren fehlgeschlagen.'); }
+      try { await host.win.navigator.clipboard.writeText(text); new Notice(t("Text copied.", "Text kopiert.")); }
+      catch { new Notice(t("Copy failed.", "Kopieren fehlgeschlagen.")); }
     };
     if (sections.length) {
       const tools = host.createDiv({ cls: 'eome-arg-inline-actions' });
       tools.addClass('eome-essay-actions');
-      const copyButton = tools.createEl('button',{text:'Essay kopieren',type:'button'});
+      const copyButton = tools.createEl('button',{text:t("Copy essay", "Essay kopieren"),type:'button'});
       copyButton.onclick = () => void this.flush().then(ok => {
         if (!ok || !this.controller.snapshot) return;
         const text = essayMarkdown(this.controller.snapshot);
         if (text.trim()) void copy(text);
-        else new Notice('Schreibe zuerst einen Essayabsatz.');
+        else new Notice(t("Write an essay paragraph first.", "Schreibe zuerst einen Essayabsatz."));
       });
-      tools.createEl('button',{text:'Als .md speichern',type:'button'}).onclick = this.exportText;
+      tools.createEl('button',{text:t("Save as .md", "Als .md speichern"),type:'button'}).onclick = this.exportText;
       this.status = tools.createEl('small', { attr: { role: 'status' } });
-    } else host.createEl('p', { text: 'Ein Essay braucht eine These außerhalb eines Kategorienbaums.' });
+    } else host.createEl('p', { text: t("An essay needs a thesis outside a category tree.", "Ein Essay braucht eine These außerhalb eines Kategorienbaums.") });
     for (const section of sections) {
       const group = host.createDiv({ cls: 'eome-arg-essay-section' });
       const heading = group.createEl('strong', { text: section.title });
-      if (section.rank !== undefined) heading.createEl('small', { text: ['●● Stark', 'Unbewertet', '● Schwach', 'Ohne Stärke'][section.rank] });
+      if (section.rank !== undefined) heading.createEl('small', { text: [t("●● Strong", "●● Stark"), t("Unrated", "Unbewertet"), t("● Weak", "● Schwach"), t("No force", "Ohne Stärke")][section.rank] });
       let previous: string | undefined;
       for (const field of section.fields) {
         const { row, key } = field;
@@ -78,11 +79,11 @@ export class EssayEditor extends Component {
         previous = id;
         const draft = this.drafts.get(key) ?? { field, text: field.paragraph?.markdown ?? '' };
         const {el:area} = panelField(group,{app,file,owner:resources},{
-          text:draft.text, placeholder:'Absatz schreiben …', label:section.title + ' · ' + label,
+          text:draft.text, placeholder:t("Write a paragraph…", "Absatz schreiben …"), label:section.title + ' · ' + label,
           change:text => {
             draft.text = text;
             this.drafts.set(key,draft);
-            this.status?.setText('Entwurf');
+            this.status?.setText(t("Draft", "Entwurf"));
           },
           finish:()=>void this.flush(),
         });
@@ -91,28 +92,28 @@ export class EssayEditor extends Component {
         if (field.paragraph) this.inputs.set(field.paragraph.properties.placement, area);
       }
     }
-    if (unplaced.length) host.createEl('h4', { text: 'Derzeit nicht im Essay' });
+    if (unplaced.length) host.createEl('h4', { text: t("Currently outside the essay", "Derzeit nicht im Essay") });
     for (const card of unplaced) {
       const item = host.createDiv({ cls: 'eome-arg-text-item' });
       item.tabIndex = -1;
       this.inputs.set(card.properties.placement, item);
       item.createEl('strong', { text: card.properties.definition?.links?.[0]?.target ?? card.properties.entity });
       renderWorkshopMarkdown(app,file,resources,item.createDiv({cls:'markdown-rendered'}),card.markdown);
-      iconButton(item, 'Text kopieren', 'copy', () => void copy(card.markdown));
-      if (!card.node.children.length) iconButton(item, 'Absatz entfernen', 'trash-2', () => this.remove(source => {
+      iconButton(item, t("Copy text", "Text kopieren"), 'copy', () => void copy(card.markdown));
+      if (!card.node.children.length) iconButton(item, t("Remove paragraph", "Absatz entfernen"), 'trash-2', () => this.remove(source => {
         const current = this.controller.snapshot?.document.definitions.get(card.properties.entity);
-        if (current?.markdown !== card.markdown) throw new Error('Der Absatz wurde geändert.');
+        if (current?.markdown !== card.markdown) throw new Error(t("The paragraph has changed.", "Der Absatz wurde geändert."));
         return removeLeaf(source, card.properties.placement);
       }));
     }
     for (const [key, draft] of this.drafts) {
       if (sections.some(s => s.fields.some(f => f.key === key))) continue;
-      host.createEl('p', { text: 'Entwurf ohne aktuelle Karte' });
+      host.createEl('p', { text: t("Draft without a corresponding card", "Entwurf ohne aktuelle Karte") });
       renderWorkshopMarkdown(app,file,resources,host.createDiv({cls:'markdown-rendered'}),draft.text);
-      iconButton(host,'Text kopieren','copy',()=>void copy(draft.text));
+      iconButton(host,t("Copy text", "Text kopieren"),'copy',()=>void copy(draft.text));
     }
-    if (this.dirty) this.status?.setText('Ungespeicherter Entwurf');
-    this.discard = host.createEl('button', { text: 'Entwürfe verwerfen' });
+    if (this.dirty) this.status?.setText(t("Unsaved draft", "Ungespeicherter Entwurf"));
+    this.discard = host.createEl('button', { text: t("Discard drafts", "Entwürfe verwerfen") });
     this.discard.hidden = !this.dirty;
     this.discard.onclick = () => {
       this.drafts.clear();
@@ -137,7 +138,7 @@ export class EssayEditor extends Component {
         const snapshot = this.controller.snapshot;
         const field = snapshot && essayPlan(snapshot).fields.find(f => f.key === key);
         if (!field || field.paragraph?.properties.entity !== draft.field.paragraph?.properties.entity ||
-            field.paragraph?.markdown !== draft.field.paragraph?.markdown) throw new Error('Der Absatz wurde extern geändert. Dein Entwurf bleibt erhalten.');
+            field.paragraph?.markdown !== draft.field.paragraph?.markdown) throw new Error(t("The paragraph changed externally. Your draft has been preserved.", "Der Absatz wurde extern geändert. Dein Entwurf bleibt erhalten."));
         if ((field.paragraph?.markdown ?? '') !== text) {
           await this.controller.mutate(source => writeParagraph(source, field, text), snapshot);
           const fresh = essayPlan(this.controller.snapshot!).fields.find(f => f.key === key);
@@ -151,10 +152,10 @@ export class EssayEditor extends Component {
         if (draft.text === text) this.drafts.delete(key);
       }
       if (this.discard) this.discard.hidden = true;
-      this.status?.setText('Gespeichert');
+      this.status?.setText(t("Saved", "Gespeichert"));
       return true;
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Speichern fehlgeschlagen.';
+      const message = error instanceof Error ? error.message : t("Save failed.", "Speichern fehlgeschlagen.");
       if (this.discard) this.discard.hidden = false;
       this.status?.setText(message);
       new Notice(message);

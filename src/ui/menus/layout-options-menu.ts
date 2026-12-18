@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { MindmapView } from '../../view/mindmap-view';
 import { normalizeEdgeStyle, type LayoutOptions } from '../../domain/layout-options';
 import { applyMobileMenuPosition } from './menu-positioning';
@@ -75,7 +76,7 @@ export class LayoutOptionsMenu {
   }
 
   private buildMenuContent(container: HTMLElement): void {
-    const title = container.createEl('h3', { text: 'Layout options' });
+    const title = container.createEl('h3', { text: t("Layout options", "Layoutoptionen") });
     title.addClass('layout-options-menu-title');
 
     const opts = this.view.layoutOptions;
@@ -83,13 +84,13 @@ export class LayoutOptionsMenu {
     // Rank Direction
     this.addDropdownSetting(
       container,
-      'Rank Direction',
-      'Direction for rank nodes',
+      t("Rank Direction", "Ausrichtung"),
+      t("Direction for rank nodes", "Anordnung der Ebenen"),
       {
-        TB: 'TB (Top → Bottom)',
-        BT: 'BT (Bottom → Top)',
-        LR: 'LR (Left → Right)',
-        RL: 'RL (Right → Left)',
+        TB: t("TB (Top → Bottom)", "TB (oben → unten)"),
+        BT: t("BT (Bottom → Top)", "BT (unten → oben)"),
+        LR: t("LR (Left → Right)", "LR (links → rechts)"),
+        RL: t("RL (Right → Left)", "RL (rechts → links)"),
       },
       opts.rankDir,
       async (value) => {
@@ -102,9 +103,9 @@ export class LayoutOptionsMenu {
     if (this.view.connectionControls) this.view.connectionControls(container);
     else this.addDropdownSetting(
       container,
-      'Connection lines',
-      'Connect nodes directly or with right-angle bends',
-      { straight: 'Direct', orthogonal: 'Right angles (90°)' },
+      t("Connection lines", "Verbindungslinien"),
+      t("Connect nodes directly or with right-angle bends", "Knoten direkt oder mit rechtwinkligen Linien verbinden"),
+      { straight: t("Direct", "Direkt"), orthogonal: t("Right angles (90°)", "Rechtwinklig (90°)") },
       opts.edgeStyle ?? 'straight',
       async (value) => {
         await this.view.updateLayoutOptions({ edgeStyle: normalizeEdgeStyle(value) });
@@ -114,12 +115,12 @@ export class LayoutOptionsMenu {
     // Alignment
     this.addDropdownSetting(
       container,
-      'Alignment',
-      'Bias node alignment within each rank',
+      t("Alignment", "Ausrichtung der Knoten"),
+      t("Bias node alignment within each rank", "Bevorzugte Ausrichtung der Knoten innerhalb jeder Ebene"),
       {
         none: 'none',
-        UL: 'Left',
-        UR: 'Right',
+        UL: t("Left", "Links"),
+        UR: t("Right", "Rechts"),
       },
       opts.align ?? 'none',
       async (value) => {
@@ -133,8 +134,8 @@ export class LayoutOptionsMenu {
     // Ranker
     this.addDropdownSetting(
       container,
-      'Ranker',
-      'Algorithm for assigning ranks',
+      t("Ranker", "Ebenenzuweisung"),
+      t("Algorithm for assigning ranks", "Algorithmus zur Zuordnung der Ebenen"),
       {
         'network-simplex': 'network-simplex',
         'tight-tree': 'tight-tree',
@@ -151,10 +152,10 @@ export class LayoutOptionsMenu {
 
     this.addDropdownSetting(
       container,
-      'Tree arrangement',
-      'Place separate heading trees vertically or horizontally',
+      t("Tree arrangement", "Baumanordnung"),
+      t("Place separate heading trees vertically or horizontally", "Bäume verschiedener Überschriften untereinander oder nebeneinander anordnen"),
       {
-        vertical: 'Vertical',
+        vertical: t("Vertical", "Vertikal"),
         horizontal: 'Horizontal',
       },
       opts.headingTreeLayout ?? 'vertical',
@@ -169,23 +170,23 @@ export class LayoutOptionsMenu {
     // Sliders - make all callbacks async and save to frontmatter.
     // Edge separation and graph margins are intentionally omitted here:
     // with our unlabeled edges and centered viewport they have no useful visible effect.
-    this.addSliderSetting(container, 'Node Separation', 'Pixels between adjacent nodes horizontally', 0, 300, 10, () => opts.nodeSep, async (v) => { 
+    this.addSliderSetting(container, t("Node Separation", "Knotenabstand"), t("Pixels between adjacent nodes horizontally", "Horizontaler Abstand benachbarter Knoten in Pixeln"), 0, 300, 10, () => opts.nodeSep, async (v) => {
       opts.nodeSep = v; 
       this.view.relayout(); 
       await this.saveToFrontmatter({ nodeSep: v }); 
     });
-    this.addSliderSetting(container, 'Rank Separation', 'Pixels between ranks vertically', 0, 300, 10, () => opts.rankSep, async (v) => { 
+    this.addSliderSetting(container, t("Rank Separation", "Ebenenabstand"), t("Pixels between ranks vertically", "Vertikaler Abstand der Ebenen in Pixeln"), 0, 300, 10, () => opts.rankSep, async (v) => {
       opts.rankSep = v; 
       this.view.relayout(); 
       await this.saveToFrontmatter({ rankSep: v }); 
     });
-    this.addSliderSetting(container, 'Spacing Factor', 'Overall spacing multiplier', 0.5, 3.0, 0.1, () => opts.spacingFactor, async (v) => { 
+    this.addSliderSetting(container, t("Spacing Factor", "Abstandsfaktor"), t("Overall spacing multiplier", "Multiplikator für alle Abstände"), 0.5, 3.0, 0.1, () => opts.spacingFactor, async (v) => {
       opts.spacingFactor = v; 
       this.view.relayout(); 
       await this.saveToFrontmatter({ spacingFactor: v }); 
     });
 
-    const resetBtn = container.createEl('button', { text: 'Reset layout options' });
+    const resetBtn = container.createEl('button', { text: t("Reset layout options", "Layoutoptionen zurücksetzen") });
     resetBtn.addClass('fullwidth-button', 'layout-reset-button');
     resetBtn.addEventListener('click', () => {
       void (async () => {
@@ -195,7 +196,7 @@ export class LayoutOptionsMenu {
       })();
     });
 
-    const closeBtn = container.createEl('button', { text: 'Close' });
+    const closeBtn = container.createEl('button', { text: t("Close", "Schließen") });
     closeBtn.addClass('fullwidth-button');
     closeBtn.addEventListener('click', () => this.close());
   }
@@ -298,7 +299,7 @@ export class LayoutOptionsMenu {
       try {
         await this.view.frontmatterStorage.updateLayoutOptions(this.view.file, options);
       } catch (error) {
-        console.error('Failed to save layout options to frontmatter:', error);
+        console.error(t("Failed to save layout options to frontmatter:", "Layoutoptionen konnten nicht im Frontmatter gespeichert werden:"), error);
       }
     }
   }

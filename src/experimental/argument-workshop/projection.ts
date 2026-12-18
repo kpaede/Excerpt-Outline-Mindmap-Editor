@@ -1,3 +1,4 @@
+import { t, localizedLabels } from '../../i18n';
 import { relationLines } from './relation-syntax';
 import type { Card, Kind, LinkKind, WorkshopDocument } from './model';
 import { linkKindsFor, targets } from './attachment-rules';
@@ -13,11 +14,11 @@ export interface ProjectedEdge {
   /** Never inferred from EOME parent/child direction. */
   layer: 'inferential' | 'dialectical' | 'work';
 }
-export const relationLabels = {
-  support: 'Grund', attack: 'Einwand', undercut: 'Schlusskritik',
-  evidence: 'belegt', annotation: 'kommentiert', assesses: 'prüft', 'essay-for': 'formuliert aus',
-  premise: 'gemeinsame Prämisse', conclusion: 'folgert',
-};
+export const relationLabels = localizedLabels(() => ({
+  support: t("Reason", "Grund"), attack: t("Objection", "Einwand"), undercut: t("Undercutting objection", "Schlusskritik"),
+  evidence: t("supports with evidence", "belegt"), annotation: t("comments on", "kommentiert"), assesses: t("assesses", "prüft"), 'essay-for': t("elaborates", "formuliert aus"),
+  premise: t("linked premise", "gemeinsame Prämisse"), conclusion: t("infers", "folgert"),
+}));
 
 export function projectWorkshop(source: string | WorkshopDocument, editable = false) {
   const doc = typeof source === 'string' ? readWorkshop(source) : source;
@@ -28,10 +29,10 @@ export function projectWorkshop(source: string | WorkshopDocument, editable = fa
   };
   const checkTarget = (from: string, target: string, expected?: Kind[], link?: string): Card | undefined => {
     const card = doc.definitions.get(target);
-    if (!card) issue(from, 'Fehlender Bezug [' + target + ']', link);
+    if (!card) issue(from, t("Missing reference [", "Fehlender Bezug [") + target + ']', link);
     else if (expected && !expected.includes(card.properties.definition!.kind)) {
-      if (!editable) throw new Error(`Invalid target kind: ${from} → ${target}`);
-      issue(from, 'Unpassendes Ziel [' + target + ']', link);
+      if (!editable) throw new Error(t('Invalid target kind: ', 'Unzulässiger Zieltyp: ') + `${from} → ${target}`);
+      issue(from, t("Incompatible target [", "Unpassendes Ziel [") + target + ']', link);
       return;
     }
     return card;
@@ -41,26 +42,26 @@ export function projectWorkshop(source: string | WorkshopDocument, editable = fa
     if (d.kind === 'inference') {
       for (const premise of d.premises!) {
         if (checkTarget(entity, premise, ['statement'])) edges.push({ id: `${entity}:premise:${premise}`,
-          source: premise, target: entity, kind: 'premise', label: d.premises!.length > 1 ? relationLabels.premise : 'Prämisse', layer: 'inferential' });
+          source: premise, target: entity, kind: 'premise', label: d.premises!.length > 1 ? relationLabels.premise : t("Premise", "Prämisse"), layer: 'inferential' });
       }
       if (checkTarget(entity, d.conclusion!, ['statement'])) edges.push({ id: `${entity}:conclusion`,
         source: entity, target: d.conclusion!, kind: 'conclusion',
-        label: d.stance === 'reply' ? 'Erwiderung' : d.stance ? relationLabels[d.stance] : relationLabels.conclusion,
+        label: d.stance === 'reply' ? t("Reply", "Erwiderung") : d.stance ? relationLabels[d.stance] : relationLabels.conclusion,
         layer: 'inferential' });
     }
     for (const inference of d.inferences ?? []) {
       if (checkTarget(entity, inference, ['inference'])) edges.push({ id: `${entity}:step:${inference}`,
-        source: inference, target: entity, kind: 'reconstruction', label: 'Schritt im Argument', layer: 'inferential' });
+        source: inference, target: entity, kind: 'reconstruction', label: t("Step in argument", "Schritt im Argument"), layer: 'inferential' });
     }
     const allowed = linkKindsFor(d.kind);
     const seen = new Set<string>();
     if (!card.properties.draft && !d.links?.length && (['source', 'note', 'comment', 'criterion', 'essay'].includes(d.kind) ||
-        d.role === 'objection' || d.role === 'reply')) issue(entity, 'Noch kein Ziel zugeordnet');
+        d.role === 'objection' || d.role === 'reply')) issue(entity, t("No target assigned yet", "Noch kein Ziel zugeordnet"));
     for (const link of d.links ?? []) {
       const dialectical = ['support', 'attack', 'undercut'].includes(link.kind);
       const key = link.kind + ':' + link.target;
       if (!allowed.includes(link.kind) || entity === link.target || seen.has(key)) {
-        const problem = seen.has(key) ? 'Doppelter Bezug' : entity === link.target ? 'Selbstbezug' : 'Unpassende Beziehung';
+        const problem = seen.has(key) ? t("Duplicate reference", "Doppelter Bezug") : entity === link.target ? t("Self-reference", "Selbstbezug") : t("Incompatible relation", "Unpassende Beziehung");
         if (!editable) throw new Error(problem);
         issue(entity, problem + ' [' + link.target + ']', link.id);
         continue;
@@ -68,7 +69,7 @@ export function projectWorkshop(source: string | WorkshopDocument, editable = fa
       seen.add(key);
       if (checkTarget(entity, link.target, targets[link.kind], link.id)) {
         edges.push({ id: link.id, source: entity, target: link.target, kind: link.kind,
-          label: link.caption || (d.role === 'reply' && link.kind === 'attack' ? 'Erwiderung' : relationLabels[link.kind]), layer: dialectical ? 'dialectical' : 'work' });
+          label: link.caption || (d.role === 'reply' && link.kind === 'attack' ? t("Reply", "Erwiderung") : relationLabels[link.kind]), layer: dialectical ? 'dialectical' : 'work' });
       }
     }
   }
@@ -102,7 +103,7 @@ export function assertedCore(doc: WorkshopDocument) {
     const d = card.properties.definition!;
     if (d.kind === 'statement') statements.push({ id, text: card.markdown });
     if (d.kind === 'argument') arguments_.push({ id, inferences: [...d.inferences ?? []] });
-    if (d.stance === 'attack' || d.stance === 'reply') throw new Error('Gemeinsame Einwände und Erwiderungen lassen sich nicht als bejahender Schluss exportieren.');
+    if (d.stance === 'attack' || d.stance === 'reply') throw new Error(t("Joint objections and replies cannot be exported as an affirmative inference.", "Gemeinsame Einwände und Erwiderungen lassen sich nicht als bejahender Schluss exportieren."));
     if (d.kind === 'inference') inferences.push({ id, premises: [...d.premises!], conclusion: d.conclusion! });
     for (const link of d.links ?? []) {
       if (['support', 'attack', 'undercut'].includes(link.kind)) relations.push({ id: link.id, kind: link.kind, source: id, target: link.target });
@@ -115,21 +116,21 @@ export function assertedCore(doc: WorkshopDocument) {
 export function exportReadableMarkdown(source: string): string {
   const projection = projectWorkshop(source);
   const cards = projection.cards.map(card => [
-    `### ${card.entity} · ${card.definition?.kind ?? 'fehlend'}`,
+    `### ${card.entity} · ${card.definition?.kind ?? t("missing", "fehlend")}`,
     card.markdown,
-    ...(card.reviewed ? ['Prüfung: erledigt'] : []),
+    ...(card.reviewed ? [t("Review: complete", "Prüfung: erledigt")] : []),
     ...[card.definition?.context, card.definition?.citation].filter(Boolean),
     ...(card.definition?.relations ?? []).map(r => relationLines(r).join('\n')),
     ...Object.entries(card.definition?.assessment ?? {}).map(([facet, value]) => {
-      const label = { acceptance: 'Akzeptanz', strength: 'Schlussstärke', reliability: 'Zuverlässigkeit' }[facet] ?? facet;
+      const label = { acceptance: t("Acceptance", "Akzeptanz"), strength: t("Inferential strength", "Schlussstärke"), reliability: t("Reliability", "Zuverlässigkeit") }[facet] ?? facet;
       return `${label}: ${value}`;
     }),
-    ...(card.definition?.comments ?? []).map(comment => 'Kommentar' + (comment.done ? ' ✓' : '') + (comment.verdict ? ' (' + comment.verdict + ')' : '') + ': ' + comment.text),
-    ...(card.definition?.role ? [`Rolle: ${card.definition.role}`] : []),
-    ...(card.definition?.sourceType ? [`Quellenart: ${sourceLabel(card.definition.sourceType)}`] : []),
-    ...(card.draft ? ['Freier Entwurf'] : []),
+    ...(card.definition?.comments ?? []).map(comment => t("Comment", "Kommentar") + (comment.done ? ' ✓' : '') + (comment.verdict ? ' (' + comment.verdict + ')' : '') + ': ' + comment.text),
+    ...(card.definition?.role ? [t('Role: ', 'Rolle: ') + `${card.definition.role}`] : []),
+    ...(card.definition?.sourceType ? [t('Source type: ', 'Quellenart: ') + `${sourceLabel(card.definition.sourceType)}`] : []),
+    ...(card.draft ? [t("Draft", "Freier Entwurf")] : []),
   ].join('\n\n'));
   const relations = projection.edges.map(edge => `- ${edge.source} → ${edge.target}: ${edge.label}`);
-  return [...cards, '### Beziehungen', ...relations,
-    ...projection.diagnostics.map(item => `Hinweis (${item.entity}): ${item.message}`)].join('\n\n');
+  return [...cards, t("### Relations", "### Beziehungen"), ...relations,
+    ...projection.diagnostics.map(item => t('Issue (', 'Hinweis (') + `${item.entity}): ${item.message}`)].join('\n\n');
 }

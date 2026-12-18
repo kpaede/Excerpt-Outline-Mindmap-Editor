@@ -1,3 +1,4 @@
+import './german-workshop';
 import { expect,it,vi } from 'vitest';
 import { blankWorkshop, readWorkshop, standardOutline } from '../src/experimental/argument-workshop/codec';
 import { workshopSnapshot } from '../src/experimental/argument-workshop/controller';

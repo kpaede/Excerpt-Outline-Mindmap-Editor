@@ -1,3 +1,4 @@
+import './german-workshop';
 import { lastMenu } from './obsidian-mock';
 import { showCardType } from '../src/experimental/argument-workshop/landscape-menu';
 import { adjacentCard, revealOffset } from '../src/experimental/argument-workshop/card-navigation';
@@ -89,7 +90,7 @@ describe('editing workshop cards on the map', () => {
     const edit = await beginCard(controller, { item: quickCards.reason, at: 'these' });
     expect(edit.entity).toBe('grund-2');
     external('Anderer Text');
-    await expect(finishCard(controller, edit, 'Mein Entwurf', true)).rejects.toThrow(/externally/);
+    await expect(finishCard(controller, edit, 'Mein Entwurf', true)).rejects.toThrow(/extern geändert/);
     expect(getText()).toBe('Anderer Text');
   });
 });
@@ -117,8 +118,8 @@ it('moves selection along the visible axes even when the map has branches', () =
 
 it('applies the title shortcut directly and only opens subtypes with its arrow', () => {
   const arrows = new Map<string,HTMLButtonElement>();
-  const anchor = { isConnected:true, getBoundingClientRect: () => ({ left: 10, bottom: 20 }),
-    ownerDocument:{createDocumentFragment:()=>({
+  const anchor = { isConnected:true, getBoundingClientRect: () => ({ left: 10, bottom: 20 }) } as HTMLElement;
+  vi.stubGlobal('createFragment',()=>({
       createDiv({text}:{text:string}) {
         return {createEl:()=>{
           const b={} as HTMLButtonElement;
@@ -126,8 +127,8 @@ it('applies the title shortcut directly and only opens subtypes with its arrow',
           return b;
         }};
       },
-    })},
-  } as unknown as HTMLElement;
+    }));
+  try {
   const {app,file,controller}=setup(thesis);
   const target={app,file,snapshot:controller.snapshot!,save:vi.fn(async()=>{})};
   showCardType(target,'these',anchor,vi.fn());
@@ -149,6 +150,7 @@ it('applies the title shortcut directly and only opens subtypes with its arrow',
   expect(target.save).toHaveBeenCalledOnce();
   const changed=target.save.mock.calls[0][0](thesis);
   expect(readWorkshop(changed).definitions.get('these')?.properties.definition?.subtype).toBe('These');
+  } finally { vi.unstubAllGlobals(); }
 });
 
 describe('inserting beside an existing card', () => {

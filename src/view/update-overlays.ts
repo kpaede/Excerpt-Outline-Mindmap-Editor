@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { OutlineNode } from '../utils/outline';
 import { parseHeadingSections } from '../utils/heading-sections';
 import { MindmapView } from './mindmap-view';
@@ -157,20 +158,20 @@ function performOverlayUpdate(view: MindmapView): void {
     
     // Enhanced validation for node data
     if (!nd || typeof nd.line === 'undefined' || nd.line < 0) {
-        console.warn('Invalid node data detected, skipping overlay:', n.id(), nd);
+        console.warn(t("Invalid node data detected, skipping overlay:", "Ungültige Knotendaten, Überlagerung übersprungen:"), n.id(), nd);
         return;
     }
     
     // Check if this line number exists in current parsed outline
     if (!validLines.has(nd.line)) {
-        console.warn('Node line number not found in current outline, skipping overlay:', nd.line);
+        console.warn(t("Node line number not found in current outline, skipping overlay:", "Knotenzeile fehlt in der Gliederung, Überlagerung übersprungen:"), nd.line);
         return;
     }
     
     // Find the corresponding node in current outline to ensure data consistency
     const currentNode = flatCurrent.find(cn => cn.line === nd.line);
     if (!currentNode) {
-        console.warn('Node not found in current outline, skipping overlay:', nd.line);
+        console.warn(t("Node not found in current outline, skipping overlay:", "Knoten fehlt in der Gliederung, Überlagerung übersprungen:"), nd.line);
         return;
     }
     

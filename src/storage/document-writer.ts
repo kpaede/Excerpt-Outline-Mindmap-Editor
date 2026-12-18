@@ -1,8 +1,9 @@
+import { t } from '../i18n';
 import { Notice, type App, type TFile, type MarkdownView } from 'obsidian';
 
 export class DocumentConflictError extends Error {
   constructor() {
-    super('The document changed externally. Your draft is retained. Reload the mindmap and retry.');
+    super(t("The document changed externally. Your draft is retained. Reload the mindmap and retry.", "Die Datei wurde extern geändert. Dein Entwurf bleibt erhalten. Lade die Mindmap neu und versuche es erneut."));
   }
 }
 
@@ -34,7 +35,7 @@ function editors(app: App, file: TFile): MarkdownView[] {
 export async function readDocument(app: App, file: TFile): Promise<string> {
   const disk = await app.vault.read(file);
   if (editors(app, file).some(view => !sameEditorText(view.editor.getValue(), disk))) {
-    new Notice('The Markdown editor has unsaved changes. Save it before editing the mindmap.');
+    new Notice(t("The Markdown editor has unsaved changes. Save it before editing the mindmap.", "Im Markdown-Editor gibt es ungespeicherte Änderungen. Speichere sie vor dem Bearbeiten der Mindmap."));
     throw new DocumentConflictError();
   }
   return disk;
@@ -57,12 +58,12 @@ export async function commitDocument(app: App, file: TFile, before: string, afte
     });
     try { updateCleanEditors(app, file, before, after); }
     catch (error) {
-      console.error('Document saved, but a Markdown view could not be refreshed:', error);
-      new Notice('Document saved. Reopen the Markdown view to refresh it.');
+      console.error(t("Document saved, but a Markdown view could not be refreshed:", "Dokument gespeichert, aber eine Markdown-Ansicht konnte nicht aktualisiert werden:"), error);
+      new Notice(t("Document saved. Reopen the Markdown view to refresh it.", "Dokument gespeichert. Öffne die Markdown-Ansicht zum Aktualisieren erneut."));
     }
     return after;
   }).catch((error: unknown) => {
-    new Notice(error instanceof Error ? error.message : 'Could not save the document.');
+    new Notice(error instanceof Error ? error.message : t("Could not save the document.", "Dokument konnte nicht gespeichert werden."));
     throw error;
   });
   queue.set(file.path, operation);

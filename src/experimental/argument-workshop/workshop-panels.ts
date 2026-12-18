@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { type Component, setIcon } from 'obsidian';
 
 type Pane = 'palette' | 'side';
@@ -17,10 +18,10 @@ export function workshopPanels(owner: Component, columns: HTMLElement, map: HTML
 
   function setup(key: Pane, pane: HTMLElement, header: HTMLElement) {
     const left = key === 'palette';
-    const name = left ? 'Bausteine' : 'Outline, Essay und Check';
+    const name = left ? t("Building blocks", "Bausteine") : t("Outline, essay and check", "Gliederung, Essay und Prüfung");
     const toggle = header.createEl('button',{cls:'clickable-icon eome-pane-toggle',type:'button'});
     const grip = columns.createDiv({cls:'eome-pane-grip',attr:{
-      role:'separator', tabindex:'0', 'aria-label':name + ' skalieren',
+      role:'separator', tabindex:'0', 'aria-label':name + t(" · Resize", " skalieren"),
     }});
     columns.insertBefore(grip,left ? map : pane);
     const stacked = () => columns.clientWidth <= 620;
@@ -42,7 +43,7 @@ export function workshopPanels(owner: Component, columns: HTMLElement, map: HTML
       if (!open && !left) closeSide();
       pane.toggleClass('is-pane-closed',!open);
       grip.hidden = !open;
-      toggle.title = name + (open ? ' ausblenden' : ' einblenden');
+      toggle.title = name + (open ? t(" · Hide", " ausblenden") : t(" · Show", " einblenden"));
       toggle.setAttribute('aria-label',toggle.title);
       toggle.setAttribute('aria-expanded',String(open));
       setIcon(toggle,'panel-'+(left?'left':'right')+(open?'-close':'-open'));

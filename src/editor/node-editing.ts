@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { MarkdownRenderer, Notice } from 'obsidian';
 import { openInternalLink, OutlineNode } from '../utils/outline';
 import type { MindmapView } from '../view/mindmap-view';
@@ -84,7 +85,7 @@ export function renderNodeMarkdown(
     });
   }).catch((error) => {
     if (!view.nodeRenderResources.isCurrent(renderScope)) return;
-    console.warn('MarkdownRenderer failed, using plain text:', error);
+    console.warn(t("MarkdownRenderer failed, using plain text:", "Markdown-Darstellung fehlgeschlagen, einfacher Text wird verwendet:"), error);
     container.textContent = node.text;
   });
 }
@@ -150,7 +151,7 @@ export function startNodeEditing(
 
   const session = new NodeEditSession(nodeToUse.text, {
     save: async text => {
-      if (view.file?.path !== openingFile) throw new Error('The active file changed. Reopen the original note before saving this draft.');
+      if (view.file?.path !== openingFile) throw new Error(t("The active file changed. Reopen the original note before saving this draft.", "Die aktive Datei hat gewechselt. Öffne vor dem Speichern die ursprüngliche Notiz."));
       if (view.file) await view.executeEditNodeCommand(nodeToUse, view.normalizeNodeText(text));
     },
     close: closeEditor,
@@ -167,7 +168,7 @@ export function startNodeEditing(
     },
     saving: value => markdownEditor.setReadOnly(value),
     error: error => {
-      new Notice(error instanceof Error ? error.message : 'Save failed. Your draft is still in the editor.');
+      new Notice(error instanceof Error ? error.message : t("Save failed. Your draft is still in the editor.", "Speichern fehlgeschlagen. Dein Entwurf bleibt im Editor."));
       if (session.isEditing) markdownEditor.activeCM?.focus();
     },
   });
@@ -181,7 +182,7 @@ export function startNodeEditing(
   let parsingEnter = false;
   const markdownEditor = createEmbeddableMarkdownEditor(view.app, editorHost, {
     value: nodeToUse.text,
-    placeholder: 'Edit node',
+    placeholder: t("Edit node", "Knoten bearbeiten"),
     cls: 'node-editor-cm',
     file: view.file,
     singleLine: isSingleLine(nodeToUse.text),
@@ -214,7 +215,7 @@ export function startNodeEditing(
               else void finish(true);
             }).catch((error: unknown) => {
               parsingEnter = false;
-              new Notice(error instanceof Error ? error.message : 'Could not determine the list context. Your draft is retained.');
+              new Notice(error instanceof Error ? error.message : t("Could not determine the list context. Your draft is retained.", "Der Listenkontext ist unklar. Dein Entwurf bleibt erhalten."));
             });
           }
           return true;

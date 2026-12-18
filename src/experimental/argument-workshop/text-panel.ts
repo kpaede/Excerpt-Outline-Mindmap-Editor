@@ -1,3 +1,4 @@
+import { t, localizedLabels } from '../../i18n';
 import { renderChecks } from './check-panel';
 import { essayMarkdown } from './essay-plan';
 import { standardOutline } from './codec';
@@ -9,7 +10,7 @@ import type { WorkshopSnapshot } from './controller';
 import { inlineRenderer, cardTitle, renderWorkshopMarkdown } from './map-render';
 
 export type PanelMode = 'outline' | 'essay' | 'check';
-export const panelLabels: Record<PanelMode, string> = { outline: 'Outline', essay: 'Essay', check: 'Check' };
+export const panelLabels: Record<PanelMode, string> = localizedLabels(() => ({ outline: t("Outline", "Gliederung"), essay: 'Essay', check: t("Check", "Prüfung") }));
 export interface PanelActions {
   ratingsOpen: boolean;
   toggleRatings(open: boolean): void;
@@ -48,10 +49,10 @@ export function renderTextPanel(host: HTMLElement, app: App, file: TFile, compon
   if (mode === 'essay') {
     const text = essayMarkdown(snapshot);
     if (text) markdown(host, text);
-    else host.createEl('p', { text: 'Noch kein Essaytext.' });
+    else host.createEl('p', { text: t("No essay text yet.", "Noch kein Essaytext.") });
   } else {
     renderChecks(host, snapshot, actions,inlineRenderer(app,file,component));
-    if (graph.diagnostics.length) host.createEl('h4', { text: 'Struktur und Bezüge' });
+    if (graph.diagnostics.length) host.createEl('h4', { text: t("Structure and references", "Struktur und Bezüge") });
     for (const finding of graph.diagnostics) {
       const card = byEntity.get(finding.entity) ?? graph.cards.find(item => item.entity === finding.entity);
       if (!card) { host.createEl('p', { text: finding.message }); continue; }
@@ -61,8 +62,8 @@ export function renderTextPanel(host: HTMLElement, app: App, file: TFile, compon
       if (!actions || !d) continue;
       const link = d.links?.find(item => item.id === finding.link);
       if (link && linkKindsFor(d.kind).includes(link.kind)) {
-        const select = row.createEl('select', { attr: { 'aria-label': 'Neues Ziel für ' + card.entity } });
-        select.createEl('option', { text: 'Ziel auswählen …', value: '' });
+        const select = row.createEl('select', { attr: { 'aria-label': t("New target for ", "Neues Ziel für ") + card.entity } });
+        select.createEl('option', { text: t("Select target…", "Ziel auswählen …"), value: '' });
         for (const other of byEntity.values()) {
           if (!other.definition || other.entity === card.entity || !targets[link.kind].includes(other.definition.kind) ||
               d.links?.some(item => item.kind === link.kind && item.target === other.entity)) continue;
@@ -75,16 +76,16 @@ export function renderTextPanel(host: HTMLElement, app: App, file: TFile, compon
         select.remove();
       }
       if (link || (!d.links?.length && !d.inferences?.length && d.kind !== 'inference')) {
-        row.createEl('button', { text: 'Beziehungen' }).onclick = () => actions.links(card.entity);
-      } else row.createEl('button', { text: 'Eigenschaften' }).onclick = () => actions.properties(card.entity);
+        row.createEl('button', { text: t("Relations", "Beziehungen") }).onclick = () => actions.links(card.entity);
+      } else row.createEl('button', { text: t("Properties", "Eigenschaften") }).onclick = () => actions.properties(card.entity);
     }
     if (actions) {
       const proposed = standardOutline(document);
       if (proposed !== document.source) {
-        const button = host.createEl('button', { text: 'Schreibweise vereinheitlichen …' });
+        const button = host.createEl('button', { text: t("Standardize notation…", "Schreibweise vereinheitlichen …") });
         button.onclick = () => actions.standardize(proposed);
       }
     }
   }
-  if (!host.childElementCount) host.createEl('p', { text: mode === 'check' ? 'Keine Prüfpunkte.' : 'Noch keine zugeordneten Argumente.' });
+  if (!host.childElementCount) host.createEl('p', { text: mode === 'check' ? t("No review items.", "Keine Prüfpunkte.") : t("No arguments assigned yet.", "Noch keine zugeordneten Argumente.") });
 }

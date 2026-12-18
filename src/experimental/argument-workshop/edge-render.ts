@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { arrowGeometry, trianglePoints } from './arrow-geometry';
 import type { Port } from './card-ports';
 import { lineRoute, treePorts, pathData, pathMiddle } from './card-route';
@@ -59,10 +60,10 @@ export function edgeSvg(doc: Document, layout: MapLayout, exporting = false, sel
     record?.(layout.cards.get(guide.child)!.card.entity,route[0]);
     record?.(layout.cards.get(guide.parent)!.card.entity,route[route.length-1]);
     const path = pathData(route,layout);
-    const group = interactive(doc, svg, select, guide.child, 'group:' + guide.child, path, guide.child + ' · Unterkarte von ' + guide.parent);
+    const group = interactive(doc, svg, select, guide.child, 'group:' + guide.child, path, guide.child + t(" · Child of ", " · Unterkarte von ") + guide.parent);
     if (select) {
       const title=svgElement(doc,'title',{});
-      title.textContent='Gliederung · Klicken und links eine Beziehung wählen';
+      title.textContent=t("Outline link · Click and choose a relation on the left", "Gliederung · Klicken und links eine Beziehung wählen");
       group.append(title);
       group.dataset.binding='guide';
     }

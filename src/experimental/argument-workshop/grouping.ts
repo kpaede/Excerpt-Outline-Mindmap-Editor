@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { Card, Kind, WorkshopDocument } from './model';
 
 /** A category affects Markdown placement only. Follow the folder chain to
@@ -38,4 +39,4 @@ export function acceptsBranch(_doc: WorkshopDocument, parent: Card, kind: Kind):
   return true;
 }
 
-export const groupingHint = 'Lege den Ordner unter einer These, einer Aussage oder einem anderen Ordner ab.';
+export const groupingHint = () => t('Drop the folder under a thesis, statement or another folder.', 'Lege den Ordner unter einer These, einer Aussage oder einem anderen Ordner ab.');

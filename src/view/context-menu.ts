@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Menu } from 'obsidian';
 import type { OutlineNode } from '../utils/outline';
 import type { MindmapView } from './mindmap-view';
@@ -29,7 +30,7 @@ export function showNodeContextMenu(
   if (targetNode) {
     menu.addItem((item) => {
       item
-        .setTitle('Edit')
+        .setTitle(t("Edit", "Bearbeiten"))
         .setIcon('edit-3')
         .onClick(() => void view.enterEditModeForNodeByLine(targetNode.line));
     });
@@ -40,21 +41,21 @@ export function showNodeContextMenu(
   if (copyCount > 0) {
     menu.addItem((item) => {
       item
-        .setTitle(copyCount > 1 ? `Copy ${copyCount} nodes` : 'Copy')
+        .setTitle(copyCount > 1 ? t(`Copy ${copyCount} nodes`, `${copyCount} Knoten kopieren`) : t("Copy", "Kopieren"))
         .setIcon('copy')
         .onClick(() => void view.copyNodesToClipboard(selectedNodes));
     });
 
     menu.addItem((item) => {
       item
-        .setTitle(copyCount > 1 ? `Cut ${copyCount} nodes` : 'Cut')
+        .setTitle(copyCount > 1 ? t(`Cut ${copyCount} nodes`, `${copyCount} Knoten ausschneiden`) : t("Cut", "Ausschneiden"))
         .setIcon('scissors')
         .onClick(() => void view.cutNodesToClipboard(selectedNodes));
     });
 
     menu.addItem((item) => {
       item
-        .setTitle(copyCount > 1 ? `Delete ${copyCount} nodes` : 'Delete')
+        .setTitle(copyCount > 1 ? t(`Delete ${copyCount} nodes`, `${copyCount} Knoten löschen`) : t('Delete','Löschen'))
         .setIcon('trash')
         .onClick(() => void view.deleteNodesWithConfirmation(selectedNodes));
     });
@@ -63,14 +64,14 @@ export function showNodeContextMenu(
   if (targetNode) {
     menu.addItem((item) => {
       item
-        .setTitle('Add child')
+        .setTitle(t("Add child", "Unterknoten hinzufügen"))
         .setIcon('plus')
         .onClick(() => void view.executeAddChildCommand(targetNode));
     });
 
     menu.addItem((item) => {
       item
-        .setTitle('Add sibling')
+        .setTitle(t("Add sibling", "Knoten auf gleicher Ebene hinzufügen"))
         .setIcon('git-pull-request-create')
         .onClick(() => void view.executeAddSiblingCommand(targetNode));
     });
@@ -78,7 +79,7 @@ export function showNodeContextMenu(
     if (view.supportsStructuralHeadings) {
       menu.addItem((item) => {
         item
-          .setTitle('Add heading for this tree')
+          .setTitle(t("Add heading for this tree", "Überschrift für diesen Baum hinzufügen"))
           .setIcon('heading')
           .onClick(() => void view.executeAddHeadingCommand(targetNode));
       });
@@ -87,21 +88,21 @@ export function showNodeContextMenu(
     if (selectionIsBullets) {
       menu.addItem((item) => {
         item
-          .setTitle(copyCount > 1 ? `Convert ${copyCount} selected nodes to unchecked tasks` : 'Convert to unchecked task')
+          .setTitle(copyCount > 1 ? t(`Convert ${copyCount} selected nodes to unchecked tasks`, `${copyCount} Knoten in offene Aufgaben umwandeln`) : t("Convert to unchecked task", "In offene Aufgabe umwandeln"))
           .setIcon('square')
           .onClick(() => void view.convertNodesToTask(selectedNodes));
       });
 
       menu.addItem((item) => {
         item
-          .setTitle(copyCount > 1 ? `Convert ${copyCount} selected nodes to checked tasks` : 'Convert to checked task')
+          .setTitle(copyCount > 1 ? t(`Convert ${copyCount} selected nodes to checked tasks`, `${copyCount} Knoten in erledigte Aufgaben umwandeln`) : t("Convert to checked task", "In erledigte Aufgabe umwandeln"))
           .setIcon('square-check-big')
           .onClick(() => void view.convertNodesToCheckedTask(selectedNodes));
       });
     } else if (selectionIsTasks) {
       menu.addItem((item) => {
         item
-          .setTitle(copyCount > 1 ? `Convert ${copyCount} selected nodes to bullet points` : 'Convert to bullet point')
+          .setTitle(copyCount > 1 ? t(`Convert ${copyCount} selected nodes to bullet points`, `${copyCount} Knoten in Aufzählungspunkte umwandeln`) : t("Convert to bullet point", "In Aufzählungspunkt umwandeln"))
           .setIcon('list')
           .onClick(() => void view.convertNodesToBulletPoint(selectedNodes));
       });
@@ -111,21 +112,21 @@ export function showNodeContextMenu(
 
     menu.addItem((item) => {
       item
-        .setTitle('Paste')
+        .setTitle(t("Paste", "Einfügen"))
         .setIcon('clipboard-paste')
         .onClick(() => void view.pasteClipboardAsChildren(targetNode));
     });
 
     menu.addItem((item) => {
       item
-        .setTitle('Duplicate')
+        .setTitle(t("Duplicate", "Duplizieren"))
         .setIcon('copy-plus')
         .onClick(() => void view.executeDuplicateNodeCommand(targetNode));
     });
   }
 
   if (copyCount === 0 && !targetNode) {
-    menu.addItem((item) => item.setTitle('No node selected').setDisabled(true));
+    menu.addItem((item) => item.setTitle(t("No node selected", "Kein Knoten ausgewählt")).setDisabled(true));
   }
 
   view.setActiveNodeContextMenu(menu);

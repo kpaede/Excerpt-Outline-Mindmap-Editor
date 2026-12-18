@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { Core } from 'cytoscape';
 import { Notice } from 'obsidian';
 import type { HeadingSection } from '../utils/heading-sections';
@@ -163,7 +164,7 @@ export function renderHeadingFrames(
       dropTarget.type = 'button';
       dropTarget.className = 'mindmap-empty-heading-drop-target';
       dropTarget.dataset.headingLine = String(section.line);
-      dropTarget.textContent = 'Create new node';
+      dropTarget.textContent = t("Create new node", "Neuen Knoten erstellen");
 
       dropTarget.addEventListener('click', (event) => {
         event.preventDefault();
@@ -230,9 +231,9 @@ export function startHeadingEditing(
 
   const session = new NodeEditSession(section.rawText, {
     save: async newText => {
-      if (view.file?.path !== sourceFile) throw new Error('The active file changed. Reopen the original note before saving this draft.');
+      if (view.file?.path !== sourceFile) throw new Error(t("The active file changed. Reopen the original note before saving this draft.", "Die aktive Datei hat gewechselt. Öffne vor dem Speichern die ursprüngliche Notiz."));
       if (newText !== '' && !isValidHeadingText(newText)) {
-        throw new Error('Headings must start with 1-6 # characters followed by text.');
+        throw new Error(t("Headings must start with 1-6 # characters followed by text.", "Überschriften müssen mit ein bis sechs Rauten (#) und anschließendem Text beginnen."));
       }
       await view.executeEditHeadingCommand(section, newText, sourceDoc);
     },
@@ -245,7 +246,7 @@ export function startHeadingEditing(
     select: () => {},
     saving: value => markdownEditor.setReadOnly(value),
     error: error => {
-      new Notice(error instanceof Error ? error.message : 'Could not finish editing the heading.');
+      new Notice(error instanceof Error ? error.message : t("Could not finish editing the heading.", "Bearbeiten der Überschrift konnte nicht abgeschlossen werden."));
       if (session.isEditing) markdownEditor.activeCM?.focus();
     },
   });

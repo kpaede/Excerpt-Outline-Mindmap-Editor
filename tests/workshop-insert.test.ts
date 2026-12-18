@@ -1,3 +1,4 @@
+import './german-workshop';
 import { expect,it } from 'vitest';
 import { blankWorkshop } from '../src/experimental/argument-workshop/codec';
 import { branchOf } from '../src/experimental/argument-workshop/card-motion';

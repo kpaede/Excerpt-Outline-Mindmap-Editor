@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { linePatterns, lineWeights, lineStyle, paintLine, patternOf,
   type LineStyle, type LinePattern, type LineWeight } from './line-style';
 
@@ -20,8 +21,8 @@ export function linePicker(host:HTMLElement, change:(value:LineStyle)=>void) {
       }
     };
   }
-  const patterns=row('Linienart',linePatterns,p=>change(lineStyle(p,weight)));
-  const weights=row('Linienstärke',lineWeights,w=>change(lineStyle(pattern,w)));
+  const patterns=row(t("Line pattern", "Linienart"),linePatterns,p=>change(lineStyle(p,weight)));
+  const weights=row(t("Line weight", "Linienstärke"),lineWeights,w=>change(lineStyle(pattern,w)));
   return (value?:LineStyle)=>{
     host.hidden=!value;
     if (!value) return;

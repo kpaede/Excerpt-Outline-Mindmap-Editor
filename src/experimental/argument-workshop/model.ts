@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { ContentType, Structure, Relation } from './vocabulary';
 /** Durable data for the optional argument workshop profile. */
 import type { OutlineNode } from '../../utils/outline';
@@ -80,43 +81,43 @@ function ids(value: unknown): value is string[] {
 }
 
 export function validateProperties(value: unknown): asserts value is Properties {
-  if (!record(value) || !id(value.placement) || !id(value.entity)) throw new Error('Invalid durable identity.');
-  if (value.draft !== undefined && typeof value.draft !== 'boolean') throw new Error('Invalid draft flag.');
+  if (!record(value) || !id(value.placement) || !id(value.entity)) throw new Error(t("Invalid durable identity.", "Ungültige dauerhafte Kennung."));
+  if (value.draft !== undefined && typeof value.draft !== 'boolean') throw new Error(t("Invalid draft flag.", "Ungültige Entwurfsmarkierung."));
   if (value.offset !== undefined && (value.position !== undefined || !record(value.offset) ||
-    !Number.isSafeInteger(value.offset.x) || !Number.isSafeInteger(value.offset.y))) throw new Error('Ungültige Verschiebung.');
+    !Number.isSafeInteger(value.offset.x) || !Number.isSafeInteger(value.offset.y))) throw new Error(t("Invalid move.", "Ungültige Verschiebung."));
   if (value.position !== undefined && (!record(value.position) ||
     typeof value.position.x !== 'number' || !Number.isFinite(value.position.x) ||
-    typeof value.position.y !== 'number' || !Number.isFinite(value.position.y))) throw new Error('Invalid position.');
+    typeof value.position.y !== 'number' || !Number.isFinite(value.position.y))) throw new Error(t("Invalid position.", "Ungültige Position."));
   if (value.definition === undefined) return;
   const d = value.definition;
-  if (!record(d) || !kinds.includes(d.kind as Kind) || typeof d.label !== 'string') throw new Error('Unknown element kind or invalid label; read only.');
+  if (!record(d) || !kinds.includes(d.kind as Kind) || typeof d.label !== 'string') throw new Error(t("Unknown element kind or invalid label; read only.", "Unbekannter Elementtyp oder ungültige Beschriftung. Nur Lesen möglich."));
   if (d.kind === 'inference') {
-    if (!ids(d.premises) || !d.premises.length || !id(d.conclusion)) throw new Error('Inference needs explicit premises and conclusion.');
-  } else if (d.premises !== undefined || d.conclusion !== undefined) throw new Error('Only inferences have premises/conclusion.');
-  if (d.essayPart !== undefined && (d.kind !== 'essay' || (d.essayPart !== 'introduction' && d.essayPart !== 'conclusion'))) throw new Error('Ungültiger Essayabschnitt.');
-  if (d.ignoredChecks !== undefined && !ids(d.ignoredChecks)) throw new Error('Ungültige Prüfregeln.');
+    if (!ids(d.premises) || !d.premises.length || !id(d.conclusion)) throw new Error(t("Inference needs explicit premises and conclusion.", "Ein Schluss braucht explizite Prämissen und eine Konklusion."));
+  } else if (d.premises !== undefined || d.conclusion !== undefined) throw new Error(t("Only inferences have premises/conclusion.", "Nur Schlüsse haben Prämissen und eine Konklusion."));
+  if (d.essayPart !== undefined && (d.kind !== 'essay' || (d.essayPart !== 'introduction' && d.essayPart !== 'conclusion'))) throw new Error(t("Invalid essay section.", "Ungültiger Essayabschnitt."));
+  if (d.ignoredChecks !== undefined && !ids(d.ignoredChecks)) throw new Error(t("Invalid review rules.", "Ungültige Prüfregeln."));
   if (d.comments !== undefined && (!Array.isArray(d.comments) || d.comments.some(entry => !record(entry) ||
       (entry.id !== undefined && !id(entry.id)) || (entry.done !== undefined && typeof entry.done !== 'boolean') ||
       typeof entry.text !== 'string' || (!entry.text.trim() && !entry.id) || entry.text.includes('\r') ||
       (entry.verdict !== undefined && entry.verdict !== 'positive' && entry.verdict !== 'needs-work' && entry.verdict !== 'problem')))) {
-    throw new Error('Ungültiger Kommentar.');
+    throw new Error(t("Invalid comment.", "Ungültiger Kommentar."));
   }
-  if (d.stance !== undefined && (d.kind !== 'inference' || typeof d.stance !== 'string' || !['support', 'attack', 'reply'].includes(d.stance))) throw new Error('Ungültige Schlussrolle.');
-  if (d.inferences !== undefined && (d.kind !== 'argument' || !ids(d.inferences))) throw new Error('Invalid argument reconstruction.');
-  if (d.role !== undefined && (d.kind !== 'statement' || typeof d.role !== 'string' || !['thesis', 'objection', 'reply'].includes(d.role))) throw new Error('Invalid statement role.');
-  if (d.sourceType !== undefined && (d.kind !== 'source' || typeof d.sourceType !== 'string')) throw new Error('Invalid source type.');
+  if (d.stance !== undefined && (d.kind !== 'inference' || typeof d.stance !== 'string' || !['support', 'attack', 'reply'].includes(d.stance))) throw new Error(t("Invalid inference role.", "Ungültige Schlussrolle."));
+  if (d.inferences !== undefined && (d.kind !== 'argument' || !ids(d.inferences))) throw new Error(t("Invalid argument reconstruction.", "Ungültige Argumentrekonstruktion."));
+  if (d.role !== undefined && (d.kind !== 'statement' || typeof d.role !== 'string' || !['thesis', 'objection', 'reply'].includes(d.role))) throw new Error(t("Invalid statement role.", "Ungültige Aussagenrolle."));
+  if (d.sourceType !== undefined && (d.kind !== 'source' || typeof d.sourceType !== 'string')) throw new Error(t("Invalid source type.", "Ungültige Quellenart."));
   if (d.assessment !== undefined) {
-    if (!record(d.assessment)) throw new Error('Invalid assessment.');
+    if (!record(d.assessment)) throw new Error(t("Invalid assessment.", "Ungültige Bewertung."));
     for (const [facet, result] of Object.entries(d.assessment)) {
       const expected = { acceptance: 'statement', strength: 'inference', reliability: 'source' }[facet];
       const branch = facet === 'strength' && (d.kind === 'statement' || d.kind === 'argument');
-      if ((!branch && expected !== d.kind) || typeof result !== 'string') throw new Error('Assessment facet does not match element kind.');
+      if ((!branch && expected !== d.kind) || typeof result !== 'string') throw new Error(t("Assessment facet does not match element kind.", "Bewertungsdimension passt nicht zum Elementtyp."));
     }
   }
   if (d.links !== undefined) {
-    if (!Array.isArray(d.links)) throw new Error('Invalid links.');
+    if (!Array.isArray(d.links)) throw new Error(t("Invalid links.", "Ungültige Verweise."));
     for (const link of d.links) {
-      if (!record(link) || !id(link.id) || !id(link.target) || !linkKinds.includes(link.kind as LinkKind)) throw new Error('Unknown or invalid relation; read only.');
+      if (!record(link) || !id(link.id) || !id(link.target) || !linkKinds.includes(link.kind as LinkKind)) throw new Error(t("Unknown or invalid relation; read only.", "Unbekannte oder ungültige Beziehung. Nur Lesen möglich."));
     }
   }
 }

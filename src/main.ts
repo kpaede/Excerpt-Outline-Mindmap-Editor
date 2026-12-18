@@ -1,3 +1,6 @@
+import { localizedCommand } from './commands/localized-command';
+import { LanguageSettings, savedLanguage } from './language-settings';
+import { t, setLanguage } from './i18n';
 import { registerMapEmbeds } from './embeds/insert-map';
 import {
   Plugin,
@@ -7,7 +10,7 @@ import {
   Menu,
 } from 'obsidian';
 import { registerMigrationCommands } from './ui/modals/outline-migration-modal';
-import { OPEN_MINDMAP_LABEL, VIEW_TYPE_MINDMAP } from './constants';
+import { viewLabels, VIEW_TYPE_MINDMAP } from './constants';
 import { ViewModeController } from './integration/view-mode-controller';
 import { addEditorMindmapMenuItem, addToggleMindmapMenuItem } from './integration/context-menu';
 import { MindmapView } from './view/mindmap-view';
@@ -20,6 +23,8 @@ export default class MindmapPlugin extends Plugin {
   private viewModes!: ViewModeController;
 
   async onload() {
+    setLanguage(savedLanguage(await this.loadData()));
+    this.addSettingTab(new LanguageSettings(this));
     this.viewModes = new ViewModeController(this);
     registerMigrationCommands(this);
     registerMapEmbeds(this);
@@ -33,9 +38,9 @@ export default class MindmapPlugin extends Plugin {
       await renderMindmapEomeEmbed(this, source, el, ctx);
     });
 
-    this.addCommand({
+    localizedCommand(this,{
       id: 'open-classic-mindmap',
-      name: OPEN_MINDMAP_LABEL,
+      name: () => viewLabels.mindmap,
       checkCallback: checking => {
         const file = this.app.workspace.getActiveFile();
         if (!file || file.extension !== 'md') return false;
@@ -44,9 +49,9 @@ export default class MindmapPlugin extends Plugin {
       },
     });
 
-    this.addCommand({
+    localizedCommand(this,{
       id: 'copy-selection-as-markdown',
-      name: 'Copy selection as Markdown',
+      name: () => t("Copy selection as Markdown", "Auswahl als Markdown kopieren"),
       checkCallback: (checking: boolean) => {
         const view = this.getActiveMindmapView();
         const canRun = !!view && view.selectedNodeLines.size > 0;
@@ -56,9 +61,9 @@ export default class MindmapPlugin extends Plugin {
       },
     });
 
-    this.addCommand({
+    localizedCommand(this,{
       id: 'export-current-mindmap-to-canvas',
-      name: 'Canvas export of the current mindmap',
+      name: () => t("Canvas export of the current mindmap", "Aktuelle Mindmap nach Canvas exportieren"),
       checkCallback: (checking: boolean) => {
         const view = this.getActiveMindmapView();
         const canRun = !!view?.file;
@@ -68,9 +73,9 @@ export default class MindmapPlugin extends Plugin {
       },
     });
 
-    this.addCommand({
+    localizedCommand(this,{
       id: 'export-current-mindmap-to-svg',
-      name: 'Export current mindmap to SVG',
+      name: () => t("Export current mindmap to SVG", "Aktuelle Mindmap als SVG exportieren"),
       checkCallback: (checking: boolean) => {
         const view = this.getActiveMindmapView();
         const canRun = !!view?.file;
@@ -80,9 +85,9 @@ export default class MindmapPlugin extends Plugin {
       },
     });
 
-    this.addCommand({
+    localizedCommand(this,{
       id: 'export-current-mindmap-to-pdf',
-      name: 'Export current mindmap to PDF',
+      name: () => t("Export current mindmap to PDF", "Aktuelle Mindmap als PDF exportieren"),
       checkCallback: (checking: boolean) => {
         const view = this.getActiveMindmapView();
         const canRun = !!view?.file;

@@ -3,7 +3,7 @@ import type { Plugin, ViewState, WorkspaceLeaf } from 'obsidian';
 import { Menu, TFile } from './obsidian-mock';
 import { ViewModeController } from '../src/integration/view-mode-controller';
 import { addToggleMindmapMenuItem, addEditorMindmapMenuItem } from '../src/integration/context-menu';
-import { VIEW_TYPE_ARGUMENT_WORKSHOP, VIEW_TYPE_MINDMAP, WORKSHOP_LABEL } from '../src/constants';
+import { VIEW_TYPE_ARGUMENT_WORKSHOP, VIEW_TYPE_MINDMAP, viewLabels } from '../src/constants';
 
 function setup() {
   const listeners = new Map<string, Set<(...args: any[]) => void>>();
@@ -258,9 +258,9 @@ it('labels the EOME action and targets the menu’s editor even if another pane 
   const workshopMenu = new Menu();
   addToggleMindmapMenuItem(workshopMenu, plugin as never, map, editor);
   for (const actions of [menu, markdownMenu, workshopMenu]) {
-    expect(actions.items.map(item => item.title)).toEqual(['Open as mindmap (EOME)', WORKSHOP_LABEL]);
+    expect(actions.items.map(item => item.title)).toEqual(['Open as mindmap (EOME)', viewLabels.workshop]);
     await actions.items[1].click?.();
     expect(openWorkshopReplacingLeaf).toHaveBeenLastCalledWith(map, editor);
   }
-  expect(otherMenu.items.map(item => item.title)).toEqual(['Open in editor', WORKSHOP_LABEL]);
+  expect(otherMenu.items.map(item => item.title)).toEqual(['Open in editor', viewLabels.workshop]);
 });

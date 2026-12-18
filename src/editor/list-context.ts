@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { EditorState } from '@codemirror/state';
 import { ensureSyntaxTree } from '@codemirror/language';
 
@@ -35,5 +36,5 @@ export async function waitForListContext(readState: () => EditorState, isActive 
     if (context !== null) return context;
     await new Promise<void>(resolve => window.setTimeout(resolve, 0));
   }
-  throw new Error('The editor is still parsing. Your draft is retained; Ctrl/Cmd+Enter can save it.');
+  throw new Error(t("The editor is still parsing. Your draft is retained; Ctrl/Cmd+Enter can save it.", "Der Editor analysiert noch den Text. Dein Entwurf bleibt erhalten. Speichere mit Strg/Cmd+Enter."));
 }

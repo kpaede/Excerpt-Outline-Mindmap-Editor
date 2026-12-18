@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { App, TFile } from 'obsidian';
 import { parseOutline, flattenOutline, type OutlineNode, type CheckboxState } from '../utils/outline';
 import { encodeNodeContent, frontmatterEnd, outlineVersion, serializeOutline } from './outline-format';
@@ -56,7 +57,7 @@ function assertNode(fileText: string, node: OutlineNode): void {
   if (node.sourceDoc === fileText && node.format === 2) return;
   if (outlineVersion(fileText) === 2) parseOutline(fileText);
   else if (fileText.split(/\r?\n/).slice(node.line + 1, node.endLine + 1).some(line => /^#{1,6}\s+\S/.test(line.trim()))) {
-    throw new Error('Legacy subtree crosses a document heading. Review its indentation in Markdown before editing. Original retained.');
+    throw new Error(t("Legacy subtree crosses a document heading. Review its indentation in Markdown before editing. Original retained.", "Ein älterer Zweig reicht über eine Überschrift hinaus. Prüfe vor dem Bearbeiten die Einrückung in Markdown. Das Original bleibt erhalten."));
   }
 }
 
@@ -68,7 +69,7 @@ function subtreeEnd(lines: string[], start: number, _indent: string): number {
 function ownEnd(node: OutlineNode): number { return node.ownEnd ?? node.line + 1; }
 function contentLines(fileText: string, node: OutlineNode, text: string, checkbox = node.checkbox): string[] {
   if (outlineVersion(fileText) === 2) return encodeNodeContent(text, checkbox, node.indent);
-  if (/[\r\n]/.test(text)) throw new Error('Preview migration to multiline outline before adding multiline content.');
+  if (/[\r\n]/.test(text)) throw new Error(t("Preview migration to multiline outline before adding multiline content.", "Prüfe vor dem Einfügen mehrzeiliger Inhalte die Vorschau der Umstellung."));
   return [`${node.indent}${node.marker} ${preserveExistingCheckboxPrefix(node, text)}`];
 }
 
@@ -612,7 +613,7 @@ export function addChildTextInText(
 
   const insertIndex = childInsertPosition === 'first' ? ownEnd(parent) : parent.endLine + 1;
   
-  if (outlineVersion(fileText) === 1 && /[\r\n]/.test(text)) throw new Error('Preview migration to multiline outline before adding multiline content.');
+  if (outlineVersion(fileText) === 1 && /[\r\n]/.test(text)) throw new Error(t("Preview migration to multiline outline before adding multiline content.", "Prüfe vor dem Einfügen mehrzeiliger Inhalte die Vorschau der Umstellung."));
 
   // Create child with proper indentation
   const newLine = outlineVersion(fileText) === 2
@@ -843,7 +844,7 @@ export function multilinePasteLines(text: string, indent: string, sourceFormat?:
       roots = parseOutline(canonical);
     } else if (/^\s*[-*+]|^\s*\d+\./.test(text)) {
       if (!text.split(/\r?\n/).every(line => /^\s*(?:[-*+]|\d+\.)(?:\s.*)?$/.test(line))) {
-        throw new Error('Ambiguous outline paste. Paste this text inside the node editor instead.');
+        throw new Error(t("Ambiguous outline paste. Paste this text inside the node editor instead.", "Die Gliederung ist mehrdeutig. Füge den Text direkt im Knoteneditor ein."));
       }
       roots = parseOutline(text);
     } else return encodeNodeContent(text, 'none', indent);
@@ -854,7 +855,7 @@ export function multilinePasteLines(text: string, indent: string, sourceFormat?:
     for (let line = node.line; line < ownEnd(node); line++) owned.add(line);
   });
   if (!roots.length || sourceLines.some((line, index) => index >= frontmatterEnd(sourceLines) && line !== '' && !owned.has(index))) {
-    throw new Error('Outline paste contains document text outside thoughts. Paste it inside the node editor to retain everything.');
+    throw new Error(t("Outline paste contains document text outside thoughts. Paste it inside the node editor to retain everything.", "Die Gliederung enthält Text außerhalb der Knoten. Füge ihn im Knoteneditor ein, um alles zu erhalten."));
   }
   return serializeOutline(roots).split('\n').map(line => indent + line);
 }
@@ -889,12 +890,12 @@ function legacyPastedLines(text: string, indent: string): string[] {
   flattenOutline(roots).forEach(node => { for (let line = node.line; line < ownEnd(node); line++) owned.add(line); });
   const lines = source.split(/\r?\n/);
   if (!roots.length || lines.some((line, index) => index >= frontmatterEnd(lines) && line !== '' && !owned.has(index))) {
-    throw new Error('Clipboard contains document text outside thoughts. Paste it inside the node editor to retain everything.');
+    throw new Error(t("Clipboard contains document text outside thoughts. Paste it inside the node editor to retain everything.", "Die Zwischenablage enthält Text außerhalb der Knoten. Füge ihn im Knoteneditor ein, um alles zu erhalten."));
   }
   const result: string[] = [];
   const visit = (node: OutlineNode, prefix: string) => {
     if (/[\r\n]/.test(node.text) || (node.checkbox === 'none' && /^\[( |x|X)\]\s/.test(node.text))) {
-      throw new Error('This clipboard contains multiline thought content. Preview migration of the target file before pasting.');
+      throw new Error(t("This clipboard contains multiline thought content. Preview migration of the target file before pasting.", "Die Zwischenablage enthält mehrzeilige Knoten. Prüfe vor dem Einfügen die Umstellung der Zieldatei."));
     }
     const task = node.checkbox === 'checked' ? '[x] ' : node.checkbox === 'unchecked' ? '[ ] ' : '';
     result.push(`${prefix}- ${task}${node.text}`);

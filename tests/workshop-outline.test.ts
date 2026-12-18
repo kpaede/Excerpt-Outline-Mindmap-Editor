@@ -1,3 +1,4 @@
+import './german-workshop';
 import { changeWorkshopSettings } from '../src/experimental/argument-workshop/workshop-layout-preference';
 import { describe, expect, it } from 'vitest';
 import { matchingCards } from '../src/experimental/argument-workshop/card-search';

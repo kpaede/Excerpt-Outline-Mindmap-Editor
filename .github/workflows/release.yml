@@ -31,6 +31,11 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Test and lint
+        run: |
+          npm test
+          npm run lint
+
       - name: Validate release files
         run: |
           test -f main.js
@@ -73,7 +78,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         with:
           name: ${{ github.ref_name }}
-          draft: true
+          # Publish this milestone directly. Keep the existing draft policy for future tags.
+          draft: ${{ github.ref_name != '0.3.0' }}
+          body_path: ${{ github.ref_name == '0.3.0' && 'docs/releases/0.3.0.md' || '' }}
           files: |
             main.js
             styles.css

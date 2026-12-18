@@ -95,9 +95,9 @@ ist weiterhin deutsch.
 
 Frühere Schreibweisen wie `Rolle: These`, `Quelle [id]:` und `<argument>:`
 bleiben lesbar. Neue oder bearbeitete Karten werden einheitlich geschrieben.
-**Check → Schreibweise vereinheitlichen …** zeigt bei Bedarf die Vorschau
+**Prüfung → Schreibweise vereinheitlichen …** zeigt bei Bedarf die Vorschau
 für die ganze Datei. Erst **Speichern** übernimmt sie. Bei einer fehlenden
-Kennung im Ziel zeigt **Check** die betroffene Karte und passende Ersatzziele.
+Kennung im Ziel zeigt **Prüfung** die betroffene Karte und passende Ersatzziele.
 Die Auswahl eines neuen Ziels speichert den Bezug und ist rückgängig zu machen.
 
 Die Schreibweise bildet einen Ausschnitt der Argdown-Semantik ab. Die bisherige
@@ -155,7 +155,7 @@ gesamten Löschvorgang in einem Schritt rückgängig.
 
 ## Bausteine und Beziehungen
 
-Ziehe die Innenkante von **Bausteine** oder **Outline / Essay / Check**, um die Breite im aktuellen Tab anzupassen. Ein Doppelklick auf die Kante stellt die Standardgröße wieder her. Über das Symbol oben rechts in jeder Leiste kannst du sie schließen und am Rand wieder öffnen. Bei einem schmalen Fenster stehen die Bereiche übereinander. Dann lässt sich ihre Höhe anpassen.
+Ziehe die Innenkante von **Bausteine** oder **Gliederung / Essay / Prüfung**, um die Breite im aktuellen Tab anzupassen. Ein Doppelklick auf die Kante stellt die Standardgröße wieder her. Über das Symbol oben rechts in jeder Leiste kannst du sie schließen und am Rand wieder öffnen. Bei einem schmalen Fenster stehen die Bereiche übereinander. Dann lässt sich ihre Höhe anpassen.
 
 Markiere eine Inhaltskarte und wähle unter **Karte bearbeiten** den Typ oder Untertyp.
 Bei einem Typwechsel entfallen unpassende Klassifikationen. **Esc** hebt die Auswahl
@@ -242,7 +242,7 @@ Im Kartenkopf steht bei gewähltem Untertyp nur dessen Name, etwa **These**. Dop
 - [b]: Eine andere These
 ```
 
-Die Anordnung folgt der Markdown-Gliederung. Alte `position`- und `offset`-Angaben werden beim Öffnen ignoriert und beim Verschieben aus dem betroffenen Zweig entfernt. Doppelklicke auf den freien Rahmenbereich oder auf seinen Text, um eine mehrzeilige Beschreibung in Markdown zu schreiben. Kontext, Kurzfassung, Titel und Quellenangaben kannst du direkt an ihrem Text bearbeiten. Im Bereich **Check** öffnet ein Doppelklick auf den Kommentar dessen Text im Eingabefeld. Änderungen werden automatisch gespeichert.
+Die Anordnung folgt der Markdown-Gliederung. Alte `position`- und `offset`-Angaben werden beim Öffnen ignoriert und beim Verschieben aus dem betroffenen Zweig entfernt. Doppelklicke auf den freien Rahmenbereich oder auf seinen Text, um eine mehrzeilige Beschreibung in Markdown zu schreiben. Kontext, Kurzfassung, Titel und Quellenangaben kannst du direkt an ihrem Text bearbeiten. Im Bereich **Prüfung** öffnet ein Doppelklick auf den Kommentar dessen Text im Eingabefeld. Änderungen werden automatisch gespeichert.
 
 ### Kartenuntertypen
 
@@ -281,12 +281,12 @@ Die Datei enthält die Mitgliedskennungen in einer eigenen Zeile. Die Reihenfolg
 
 ### Kommentare
 
-Ziehe eine der vier Farben auf die Karte oder markiere die Karte und klicke auf die Farbe. Fahre mit der Maus über eine Karte und klicke oben rechts auf die Sprechblase, um einen Kommentar hinzuzufügen. Ab dem ersten Kommentar bleibt die Blase mit der Anzahl sichtbar. Die Farbe allein bleibt beim Verlassen als Markierung gespeichert. Text kannst du sofort oder später per Doppelklick in **Check** ergänzen. Die Werkstatt speichert nach einer kurzen Schreibpause und beim Verlassen des Felds. Weitertippen aktualisiert denselben Kommentar. Im Obsidian-Editor erzeugt **Enter** eine neue Zeile und führt Listen fort. **Cmd/Strg+Enter** schließt den Kommentar ab. Grau bedeutet neutrale Notiz, Grün positiv, Orange Ausarbeitung, Rot grundsätzliches Problem. Die Farbe zeigt die höchste offene Stufe an. Die Zahl zählt alle Kommentare an dieser Karte. Ein Klick auf einen Kommentar hebt die zugehörige Karte in **Check** gelb hervor. Die normale Auswahl bleibt unabhängig davon. Die gelbe Markierung verschwindet beim Tabwechsel. In **Check** kannst du die Farbe ändern und den Kommentar erledigen oder wieder öffnen. Die entsprechende Markdown-Zeile lautet beispielsweise `comment problem done ^frage-a: Begriff klären.`
+Ziehe eine der vier Farben auf die Karte oder markiere die Karte und klicke auf die Farbe. Fahre mit der Maus über eine Karte und klicke oben rechts auf die Sprechblase, um einen Kommentar hinzuzufügen. Ab dem ersten Kommentar bleibt die Blase mit der Anzahl sichtbar. Die Farbe allein bleibt beim Verlassen als Markierung gespeichert. Text kannst du sofort oder später per Doppelklick in **Prüfung** ergänzen. Die Werkstatt speichert nach einer kurzen Schreibpause und beim Verlassen des Felds. Weitertippen aktualisiert denselben Kommentar. Im Obsidian-Editor erzeugt **Enter** eine neue Zeile und führt Listen fort. **Cmd/Strg+Enter** schließt den Kommentar ab. Grau bedeutet neutrale Notiz, Grün positiv, Orange Ausarbeitung, Rot grundsätzliches Problem. Die Farbe zeigt die höchste offene Stufe an. Die Zahl zählt alle Kommentare an dieser Karte. Ein Klick auf einen Kommentar hebt die zugehörige Karte in **Prüfung** gelb hervor. Die normale Auswahl bleibt unabhängig davon. Die gelbe Markierung verschwindet beim Tabwechsel. In **Prüfung** kannst du die Farbe ändern und den Kommentar erledigen oder wieder öffnen. Die entsprechende Markdown-Zeile lautet beispielsweise `comment problem done ^frage-a: Begriff klären.`
 
 ### Essay
 
 Zu jeder Hauptthese gibt es eine Einleitung und einen Schluss. Dazwischen steht
-ein Abschnitt je Hauptzweig. Unter **Check → Bewertungen** bestimmst du die
+ein Abschnitt je Hauptzweig. Unter **Prüfung → Bewertungen** bestimmst du die
 Schlussstärke. Starke Zweige stehen vor unbewerteten, schwachen und solchen
 ohne Stärke. Bei Gleichstand folgen die Einwände auf die Gründe. Ein Klick auf
 den Kartentext im Schreibplan zeigt die zugehörige Karte.
@@ -308,11 +308,11 @@ der Outline. Die Karte selbst bleibt frei von Textkästen für den Essay.
 Der Schluss hat `essay-part: conclusion`. Absätze zu geparkten oder gelöschten
 Karten bleiben unter **Derzeit nicht im Essay** verfügbar. Der Bezug wird wieder
 aktiv, sobald die Karte mit derselben Kennung im Argument steht. Bei fehlenden
-Zielen kannst du unter **Check** ein neues Ziel auswählen. **Essay kopieren** übernimmt alle zugeordneten Absätze in Lesereihenfolge in die Zwischenablage. **Als .md speichern** legt dieselbe Fassung als normale Markdown-Notiz neben der Map ab. Bei vorhandenen Dateien wird der Name nummeriert, etwa `Meine Map-essay-2.md`.
+Zielen kannst du unter **Prüfung** ein neues Ziel auswählen. **Essay kopieren** übernimmt alle zugeordneten Absätze in Lesereihenfolge in die Zwischenablage. **Als .md speichern** legt dieselbe Fassung als normale Markdown-Notiz neben der Map ab. Bei vorhandenen Dateien wird der Name nummeriert, etwa `Meine Map-essay-2.md`.
 
 ### Check
 
-Die Zahl neben **Check** zählt jede Karte mit einem offenen Kommentar, einer Farbmarkierung oder einem offenen Hinweis genau einmal. Erledigte Kommentare und ignorierte Hinweise zählen nicht mit. Klicke auf den Farbpunkt, um die Farbe zu ändern. Prüfe Fragen, zusammengesetzte
+Die Zahl neben **Prüfung** zählt jede Karte mit einem offenen Kommentar, einer Farbmarkierung oder einem offenen Hinweis genau einmal. Erledigte Kommentare und ignorierte Hinweise zählen nicht mit. Klicke auf den Farbpunkt, um die Farbe zu ändern. Prüfe Fragen, zusammengesetzte
 Aussagen und unbelegte Prämissen gemeinsamer Begründungen per Klick auf den Hinweis.
 
 Ein Hinweis ist keine Aussage über die Gültigkeit

@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { WorkshopSnapshot } from './controller';
 import { acceptsContent } from './landscape';
 import { reviseDefinition } from './operations';
@@ -8,14 +9,14 @@ export type WireDrop = WireEnd & {entity:string};
 
 export function wireTarget(snapshot:WorkshopSnapshot, wire:WireEnd, entity?:string) {
   const r = snapshot.relations.find(item=>item.id===wire.id);
-  if (!r || snapshot.bindings.bound.has(wire.id)) return {label:'Zweig an der Karte verschieben'};
-  if (!entity || !acceptsContent(snapshot.document.definitions.get(entity))) return {label:'Auf eine Inhaltskarte oder einen Komplex ziehen'};
-  if (entity===r.source || entity===r.target || r.participants.includes(entity)) return {label:'Andere Karte wählen'};
+  if (!r || snapshot.bindings.bound.has(wire.id)) return {label:t("Move the branch with the card", "Zweig an der Karte verschieben")};
+  if (!entity || !acceptsContent(snapshot.document.definitions.get(entity))) return {label:t("Drag onto a content card or complex", "Auf eine Inhaltskarte oder einen Komplex ziehen")};
+  if (entity===r.source || entity===r.target || r.participants.includes(entity)) return {label:t("Choose another card", "Andere Karte wählen")};
   const a=wire.end==='source' ? entity : r.source;
   const b=wire.end==='target' ? entity : r.target;
   const child = snapshot.bindings.childOfPair(a,b);
-  const label = child && !snapshot.bindings.primary.has(child) ? 'Als Elternbeziehung verbinden'
-    : wire.end==='source' ? 'Ausgangskarte wechseln' : 'Zielkarte wechseln';
+  const label = child && !snapshot.bindings.primary.has(child) ? t("Connect as parent relation", "Als Elternbeziehung verbinden")
+    : wire.end==='source' ? t("Change source card", "Ausgangskarte wechseln") : t("Change target card", "Zielkarte wechseln");
   return {label,plan:{...wire,entity}};
 }
 

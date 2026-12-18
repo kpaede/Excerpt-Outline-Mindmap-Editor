@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { arrowGeometry, trianglePoints } from './arrow-geometry';
 import type { Port } from './card-ports';
 import { paintLine, linePatterns, lineWeights, patternOf, stroke } from './line-style';
@@ -94,13 +95,13 @@ export function landscapeEdges(svg: SVGSVGElement, layout: MapLayout, exporting:
     const color = exporting ? fallback : 'var(--eome-family, var(--color-' + theme + ', ' + fallback + '))';
     const group = svgElement(doc, 'g', { 'data-relation-id': r.id, 'data-edge': r.id, 'data-family': r.family });
     svg.append(group);
-    const name = gloss(r) + (internal ? ' · intern' : '') + (r.process ? ' · Prozess' : '');
+    const name = gloss(r) + (internal ? t(" · internal", " · intern") : '') + (r.process ? t(" · Process", " · Prozess") : '');
     const caption = glossPosition(label,route,name.length * 7 + 10,[...obstacles,...headers],layout.width);
     anchors.set(r.id, dot(caption));
     const bound=layout.bindings.bound.has(r.id);
     group.dataset.binding = bound ? 'parent':'free';
     const tip = svgElement(doc,'title',{});
-    tip.textContent = [bound ? 'Elternbeziehung' : 'Querverbindung',name, linePatterns[patternOf(r)], lineWeights[r.weight ?? 'medium'], r.explanation].filter(Boolean).join(' · ');
+    tip.textContent = [bound ? t("Parent relation", "Elternbeziehung") : t("Cross-link", "Querverbindung"),name, linePatterns[patternOf(r)], lineWeights[r.weight ?? 'medium'], r.explanation].filter(Boolean).join(' · ');
     group.append(tip);
     const width=stroke(r).width;
     function line(points:Point[], begin:boolean, end:boolean) {
@@ -172,7 +173,7 @@ export function landscapeEdges(svg: SVGSVGElement, layout: MapLayout, exporting:
           const handle=svgElement(doc,'circle',{class:'eome-wire-end','data-wire-end':end,
             cx:point.x,cy:point.y,r:6,fill:'var(--background-primary)',stroke:color,'stroke-width':2});
           const title=svgElement(doc,'title',{});
-          title.textContent=end==='source' ? 'Ausgangskarte wechseln' : 'Zielkarte wechseln';
+          title.textContent=end==='source' ? t("Change source card", "Ausgangskarte wechseln") : t("Change target card", "Zielkarte wechseln");
           handle.append(title);
           group.append(handle);
         }

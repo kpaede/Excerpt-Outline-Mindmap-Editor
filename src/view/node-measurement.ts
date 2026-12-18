@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Component, MarkdownRenderer } from 'obsidian';
 import type { OutlineNode } from '../utils/outline';
 import { openInternalLink } from '../utils/outline';
@@ -49,7 +50,7 @@ async function waitForAsyncContent(container: HTMLElement): Promise<void> {
     let codeBlocksReady = true;
     for (const block of codeBlocks) {
       if (
-        block.textContent?.includes('Loading...') ||
+        /Loading\.\.\.|Wird geladen(?:…|\.\.\.)/.test(block.textContent ?? '') ||
         block.classList.contains('is-loading') ||
         block.querySelector('.loading')
       ) {
@@ -176,7 +177,7 @@ export async function measureNodesForLayout(
             });
           });
         } catch (error) {
-          console.warn('MarkdownRenderer failed during measurement, using plain text:', error);
+          console.warn(t("MarkdownRenderer failed during measurement, using plain text:", "Markdown-Darstellung bei der Messung fehlgeschlagen, einfacher Text wird verwendet:"), error);
           content.textContent = node.text;
         }
       }
@@ -194,7 +195,7 @@ export async function measureNodesForLayout(
       let measuredH = rect.height;
 
       if (measuredW === 0 || measuredH === 0) {
-        console.warn('Zero dimensions detected for node:', node.text.substring(0, 50));
+        console.warn(t("Zero dimensions detected for node:", "Knoten ohne Größe:"), node.text.substring(0, 50));
         const fallbackSize = fallbackMeasuredSize(tmpBox, node, targetWidth);
         measuredW = fallbackSize.w;
         measuredH = fallbackSize.h;

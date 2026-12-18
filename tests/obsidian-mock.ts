@@ -1,3 +1,5 @@
+export class PluginSettingTab {}
+
 export class Modal {
   contentEl = document.createElement('div');
 

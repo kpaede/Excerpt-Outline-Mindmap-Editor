@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { documentIdGenerator } from './card-ids';
 import { generatedWords } from './card-language';
 import type { WorkshopSnapshot } from './controller';
@@ -55,7 +56,7 @@ export function combine(snapshot: WorkshopSnapshot, placements: ReadonlySet<stri
   const premises = [...existing?.properties.definition?.premises ?? [], ...parts.map(c => c.properties.entity)];
   const definition: Definition = { kind: 'inference', label: '', stance, conclusion: conclusion.properties.entity, premises };
   return {
-    label: existing ? 'Als Prämisse ergänzen' : 'Als Prämissen verbinden', select,
+    label: existing ? t("Add as premise", "Als Prämisse ergänzen") : t("Link as premises", "Als Prämissen verbinden"), select,
     apply(source) {
       let next = source;
       if (existing) next = reviseDefinition(next, step, { premises });
@@ -86,7 +87,7 @@ export function jointReason(snapshot: WorkshopSnapshot, placements: ReadonlySet<
   const step = documentIdGenerator(doc)(generatedWords(doc.source)('Schluss'), 'step');
   const premises = cards.map(c => c.properties.entity);
   const conclusion = target.properties.entity;
-  return { label: 'Als gemeinsamen Grund anfügen', select: step, apply(source) {
+  return { label: t("Add as a joint reason", "Als gemeinsamen Grund anfügen"), select: step, apply(source) {
     let next = assignDrafts(source, [...premises, conclusion]);
     next = appendCard(next, '', { entity: step, placement: step, definition: {
       kind: 'inference', label: '', stance: 'support', premises, conclusion,
@@ -114,7 +115,7 @@ export function separate(snapshot: WorkshopSnapshot, placement: string): JointAc
   const stance = d.stance;
   const kind = stance === 'support' ? 'support' : 'attack';
   const role = stance === 'reply' ? 'reply' : stance === 'attack' ? 'objection' : undefined;
-  return { label: 'Prämissen trennen', select: members[0].properties.placement, apply(source) {
+  return { label: t("Separate premises", "Prämissen trennen"), select: members[0].properties.placement, apply(source) {
     let next = deleteCards(source, new Set([placement]));
     for (const member of members) {
       const id = member.properties.entity;

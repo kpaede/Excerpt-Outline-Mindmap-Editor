@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { encodeNodeContent, frontmatterEnd, outlineVersion } from '../../domain/outline-format';
 import { previewMigration } from '../../domain/outline-migration';
 import { flattenOutline, isOutlineCompatible, parseOutline, type CheckboxState } from '../../utils/outline';
@@ -10,7 +11,7 @@ import { encodeArgumentCard, isCardHeading } from './outline-syntax';
 /** Generate an editable v2 projection in memory. Never change the preferred view. */
 export function projectMarkdown(source: string): string {
   if (/\r(?!\n)/.test(source) || (source.includes('\r\n') && /(^|[^\r])\n/.test(source))) {
-    throw new Error('Uneinheitliche Zeilenumbrüche. Die Datei bleibt unverändert.');
+    throw new Error(t("Mixed line endings. The file remains unchanged.", "Uneinheitliche Zeilenumbrüche. Die Datei bleibt unverändert."));
   }
   const lines = source.split(/\r?\n/);
   const end = frontmatterEnd(lines);

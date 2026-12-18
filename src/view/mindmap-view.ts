@@ -1,3 +1,4 @@
+import { t, language, onLanguageChange } from '../i18n';
 // src/view/mindmap-view.ts
 
 import {
@@ -283,6 +284,7 @@ export class MindmapView extends TextFileView {
     if (!this.viewEventController) {
       this.viewEventController = new AbortController();
     }
+    this.wrapper.dataset.eomeLanguage = language();
     this.wrapper.tabIndex = 0;
     this.wrapper.classList.toggle('is-touch-device', this.isTouchDevice);
     this.updateMobileToolbarPlacement();
@@ -581,13 +583,13 @@ export class MindmapView extends TextFileView {
   public async copySelectionAsMarkdown(): Promise<boolean> {
     const nodes = this.getSelectedNodes();
     if (nodes.length === 0) {
-      new Notice('No nodes selected.');
+      new Notice(t("No nodes selected.", "Keine Knoten ausgewählt."));
       return false;
     }
 
     const copied = await this.copyNodesToClipboard(nodes);
     if (copied) {
-      new Notice('Copied selection as Markdown.');
+      new Notice(t("Copied selection as Markdown.", "Auswahl als Markdown kopiert."));
     }
     return copied;
   }
@@ -859,13 +861,13 @@ export class MindmapView extends TextFileView {
     
     const container = this.wrapper.createDiv({ cls: 'mindmap-empty-state' });
 
-    const title = container.createEl('h2', { text: 'Start your mindmap' });
+    const title = container.createEl('h2', { text: t("Start your mindmap", "Mindmap beginnen") });
     title.addClass('mindmap-empty-title');
 
-    const description = container.createEl('p', { text: 'Click the button below to create your first node' });
+    const description = container.createEl('p', { text: t("Click the button below to create your first node", "Klicke unten, um den ersten Knoten zu erstellen") });
     description.addClass('mindmap-empty-description');
 
-    const button = container.createEl('button', { text: 'Create first node' });
+    const button = container.createEl('button', { text: t("Create first node", "Ersten Knoten erstellen") });
     button.addClass('mindmap-empty-button');
     button.onclick = () => this.createFirstNode();
   }
@@ -879,21 +881,21 @@ export class MindmapView extends TextFileView {
     const icon = container.createDiv({ cls: 'mindmap-warning-icon' });
     icon.setText('⚠️');
 
-    const title = container.createEl('h2', { text: 'Incompatible content' });
+    const title = container.createEl('h2', { text: t("Incompatible content", "Inkompatibler Inhalt") });
     title.addClass('mindmap-warning-title');
 
     const description = container.createDiv({ cls: 'mindmap-warning-description' });
     description.createEl('p', {
-      text: "This file contains content that isn't compatible with the mindmap view.",
+      text: t("This file contains content that isn't compatible with the mindmap view.", "Diese Datei enthält Inhalte, die in der Mindmap nicht dargestellt werden können."),
     });
-    description.createEl('p', { text: 'The mindmap requires an outline structure using list items:' });
+    description.createEl('p', { text: t("The mindmap requires an outline structure using list items:", "Die Mindmap benötigt eine Gliederung aus Listeneinträgen:") });
     description
       .createEl('ul', { cls: 'mindmap-warning-list' })
-      .createEl('li', { text: 'Like this' });
+      .createEl('li', { text: t("Like this", "Zum Beispiel so") });
     try { parseOutline(this.data); } catch (error) {
-      description.createEl('p', { text: error instanceof Error ? error.message : 'Unsupported format.' });
+      description.createEl('p', { text: error instanceof Error ? error.message : t("Unsupported format.", "Nicht unterstütztes Format.") });
     }
-    description.createEl('p', { text: 'The original text has been retained. Review it in Markdown. Legacy files can use the preview migration to multiline outline command.' });
+    description.createEl('p', { text: t("The original text has been retained. Review it in Markdown. Legacy files can use the preview migration to multiline outline command.", "Der ursprüngliche Text bleibt erhalten. Prüfe ihn in Markdown. Für ältere Dateien gibt es den Befehl zur Vorschau der mehrzeiligen Gliederung.") });
 
   }
 
@@ -983,6 +985,12 @@ export class MindmapView extends TextFileView {
   async onOpen(): Promise<void> {
     this.isViewClosed = false;
     this.ensureViewListeners();
+    this.register(onLanguageChange(()=>{
+      if (this.wrapper) this.wrapper.dataset.eomeLanguage = language();
+      if (this.isViewClosed || !this.file || this.contentEl.querySelector('.node-editor,.mindmap-heading-editor')) return;
+      this.resetRenderedMindmap();
+      this.setViewData(this.data);
+    }));
 
     const st = this.leaf.getViewState().state as MindmapViewState | undefined;
     if (!st?.file) {
@@ -993,7 +1001,7 @@ export class MindmapView extends TextFileView {
     if (af instanceof TFile && af.extension === 'md') {
       this.file = af;
     } else {
-      this.contentEl.setText('Error: Invalid Markdown file.');
+      this.contentEl.setText(t("Error: Invalid Markdown file.", "Fehlerhafte Markdown-Datei."));
       return;
     }
 
@@ -1775,7 +1783,7 @@ export class MindmapView extends TextFileView {
     if (!this.file) return;
 
     if (isMoveTargetInsideSourceSubtree(sourceNode, targetNode)) {
-      new Notice('Cannot move a node into its own children.');
+      new Notice(t("Cannot move a node into its own children.", "Ein Knoten kann nicht in seine eigenen Unterknoten verschoben werden."));
       return;
     }
     
@@ -1851,7 +1859,7 @@ export class MindmapView extends TextFileView {
       afterState: newDoc,
       nodeInfo: {
         line: headingLine,
-        text: 'Heading',
+        text: t("Heading", "Überschrift"),
         indent: '',
         marker: '#',
       },
@@ -1950,7 +1958,7 @@ export class MindmapView extends TextFileView {
     const newDoc = await cutPasteMarkdownAsChildren(this.app, this.file, sourceNodes, parentNode, text);
 
     if (newDoc === beforeState) {
-      new Notice('Cannot paste cut nodes into themselves.');
+      new Notice(t("Cannot paste cut nodes into themselves.", "Ausgeschnittene Knoten können nicht in sich selbst eingefügt werden."));
       return;
     }
 
@@ -2003,7 +2011,7 @@ export class MindmapView extends TextFileView {
       try {
         await this.frontmatterStorage.updateNodeOptions(this.file, newOptions);
       } catch (error) {
-        console.error('Failed to save node options to frontmatter:', error);
+        console.error(t("Failed to save node options to frontmatter:", "Knotenoptionen konnten nicht im Frontmatter gespeichert werden:"), error);
       }
     }
     
@@ -2084,7 +2092,7 @@ export class MindmapView extends TextFileView {
       try {
         await this.frontmatterStorage.updateLayoutOptions(this.file, newOptions);
       } catch (error) {
-        console.error('Failed to save layout options to frontmatter:', error);
+        console.error(t("Failed to save layout options to frontmatter:", "Layoutoptionen konnten nicht im Frontmatter gespeichert werden:"), error);
       }
     }
     
@@ -2102,7 +2110,7 @@ export class MindmapView extends TextFileView {
       try {
         await this.frontmatterStorage.resetLayoutOptions(this.file);
       } catch (error) {
-        console.error('Failed to reset layout options in frontmatter:', error);
+        console.error(t("Failed to reset layout options in frontmatter:", "Zurücksetzen der Layoutoptionen im Frontmatter fehlgeschlagen:"), error);
       }
     }
 
@@ -2191,7 +2199,7 @@ export class MindmapView extends TextFileView {
         this.outlineSession.retainSavedZoom(zoomFactor);
         await this.reloadDataIncremental();
       } catch (error) {
-        console.error('Failed to save zoom factor to frontmatter:', error);
+        console.error(t("Failed to save zoom factor to frontmatter:", "Speichern des Zoomfaktors im Frontmatter fehlgeschlagen:"), error);
       }
     }, 350);
   }

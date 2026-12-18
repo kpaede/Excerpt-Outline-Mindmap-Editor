@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { App, TFile, parseYaml } from 'obsidian';
 import { commitDocument, readDocument } from './document-writer';
 import { frontmatterEnd } from '../domain/outline-format';
@@ -127,7 +128,7 @@ export class FrontmatterStorage {
     const property = hasData ? `excerpt-outline-mindmap: ${this.encodeToString(data)}` : 'excerpt-outline-mindmap:';
     if (end) {
       const matches = lines.map((line, i) => i > 0 && i < end - 1 && /^(?:excerpt-outline-mindmap|"excerpt-outline-mindmap"|'excerpt-outline-mindmap')\s*:/.test(line) ? i : -1).filter(i => i >= 0);
-      if (matches.length > 1) throw new Error('Duplicate mindmap settings property. Review frontmatter in Markdown first.');
+      if (matches.length > 1) throw new Error(t("Duplicate mindmap settings property. Review frontmatter in Markdown first.", "Doppelte Mindmap-Einstellung. Prüfe zuerst das Frontmatter in Markdown."));
       const index = matches[0] ?? -1;
       if (index >= 0) {
         // Do not discard nested YAML or indented comments when editing a scalar setting.
@@ -139,7 +140,7 @@ export class FrontmatterStorage {
           let next = propertyEnd;
           while (next < end - 1 && (!lines[next].trim() || lines[next].trim().startsWith('#'))) next++;
           if (next < end - 1 && /^[ \t]+\S/.test(lines[next])) {
-            throw new Error('Review nested mindmap settings in Markdown before changing them.');
+            throw new Error(t("Review nested mindmap settings in Markdown before changing them.", "Prüfe verschachtelte Mindmap-Einstellungen vor dem Ändern in Markdown."));
           }
         }
         const comment = /\s+#.*$/.exec(lines[index])?.[0] ?? '';

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Modal, App, Setting } from 'obsidian';
 import { TFile } from 'obsidian';
 import { frontmatterEnd, newNodeId, outlineVersion, parseMultilineOutline } from '../domain/outline-format';
@@ -147,7 +148,7 @@ export class TextInputModal extends Modal {
 
   onOpen() {
     const { contentEl } = this;
-    contentEl.createEl('h2', { text: 'Enter new text' });
+    contentEl.createEl('h2', { text: t("Enter new text", "Neuen Text eingeben") });
 
     new Setting(contentEl)
       .setName('Text')
@@ -159,7 +160,7 @@ export class TextInputModal extends Modal {
 
     contentEl.createEl('br');
 
-    const buttonEl = contentEl.createEl('button', { text: 'Save' });
+    const buttonEl = contentEl.createEl('button', { text: t("Save", "Speichern") });
     buttonEl.addEventListener('click', () => {
       this.close();
       this.onSubmit(this.result ?? this.initialValue);
@@ -287,7 +288,7 @@ export function validateMoveOperation(
   const sourceRange = findCompleteSubtreeRange(lines, sourceNode);
   // Check if target is within source subtree
   if (targetNode.line >= sourceRange.start && targetNode.line <= sourceRange.end) {
-    return { isValid: false, reason: 'Cannot move node into its own subtree' };
+    return { isValid: false, reason: t("Cannot move node into its own subtree", "Knoten kann nicht in den eigenen Zweig verschoben werden") };
   }
   
   return { isValid: true };

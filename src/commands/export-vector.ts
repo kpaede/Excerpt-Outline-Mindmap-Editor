@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Notice, Platform, normalizePath, requestUrl, type TFile } from 'obsidian';
 import type MindmapPlugin from '../main';
 import type { MindmapView } from '../view/mindmap-view';
@@ -23,7 +24,7 @@ export async function exportMindmapViewToPdf(plugin: MindmapPlugin, view: Mindma
 
 async function exportMindmapView(plugin: MindmapPlugin, view: MindmapView, format: ExportFormat): Promise<void> {
   if (!view.file || !view.cy) {
-    new Notice('Open a mindmap before exporting.');
+    new Notice(t("Open a mindmap before exporting.", "Öffne vor dem Export eine Mindmap."));
     return;
   }
 
@@ -32,17 +33,17 @@ async function exportMindmapView(plugin: MindmapPlugin, view: MindmapView, forma
       const svg = await renderFitToViewSvg(view);
       const svgPath = await getAvailableExportPath(plugin, view.file, 'svg');
       await plugin.app.vault.create(svgPath, svg);
-      new Notice(`Exported SVG: ${svgPath.split('/').pop()}`);
+      new Notice(t('Exported SVG: ', 'SVG exportiert: ') + `${svgPath.split('/').pop()}`);
       return;
     }
 
     const pdfBytes = await renderFitToViewPdf(view);
     const pdfPath = await getAvailableExportPath(plugin, view.file, 'pdf');
     await plugin.app.vault.adapter.writeBinary(pdfPath, pdfBytes);
-    new Notice(`Exported PDF: ${pdfPath.split('/').pop()}`);
+    new Notice(t('Exported PDF: ', 'PDF exportiert: ') + `${pdfPath.split('/').pop()}`);
   } catch (error) {
-    console.error(`Failed to export mindmap as ${format.toUpperCase()}:`, error);
-    new Notice(`Failed to export mindmap as ${format.toUpperCase()}.`);
+    console.error(t(`Failed to export mindmap as ${format.toUpperCase()}:`, `Export der Mindmap als ${format.toUpperCase()} fehlgeschlagen:`), error);
+    new Notice(t(`Failed to export mindmap as ${format.toUpperCase()}.`, `Export der Mindmap als ${format.toUpperCase()} fehlgeschlagen.`));
   }
 }
 
@@ -141,7 +142,7 @@ function serializeElementForForeignObject(element: HTMLElement): string {
 
 async function renderFitToViewPdf(view: MindmapView): Promise<ArrayBuffer> {
   if (!Platform.isDesktopApp) {
-    throw new Error('PDF export requires the Obsidian desktop app.');
+    throw new Error(t("PDF export requires the Obsidian desktop app.", "Für den PDF-Export ist die Obsidian-Desktop-App erforderlich."));
   }
 
   const requireFn = (window as unknown as { require?: (module: string) => unknown }).require;
@@ -159,7 +160,7 @@ async function renderFitToViewPdf(view: MindmapView): Promise<ArrayBuffer> {
   const currentWindow = remote?.getCurrentWindow?.();
 
   if (!currentWindow) {
-    throw new Error('Electron current window is not available for PDF export.');
+    throw new Error(t("Electron current window is not available for PDF export.", "Das aktuelle Electron-Fenster ist für den PDF-Export nicht verfügbar."));
   }
 
   return withPreparedExportDom(view, async (prepared) => {
@@ -192,12 +193,12 @@ async function withPreparedExportDom<T>(
   callback: (prepared: PreparedExportDom) => Promise<T> | T
 ): Promise<T> {
   if (!view.cy) {
-    throw new Error('Mindmap graph is not ready.');
+    throw new Error(t("Mindmap graph is not ready.", "Die Mindmap ist noch nicht bereit."));
   }
 
   const hasRenderableContent = view.wrapper.querySelector('.mindmap-heading-frame, .mindmap-overlay');
   if (!hasRenderableContent) {
-    throw new Error('This mindmap has nothing to export.');
+    throw new Error(t("This mindmap has nothing to export.", "Diese Mindmap enthält nichts zum Exportieren."));
   }
 
   const previousZoom = view.cy.zoom();
@@ -206,7 +207,7 @@ async function withPreparedExportDom<T>(
   const placeholder = document.createComment('mindmap-export-placeholder');
 
   if (!originalParent) {
-    throw new Error('Mindmap wrapper is not attached to the document.');
+    throw new Error(t("Mindmap wrapper is not attached to the document.", "Der Mindmap-Bereich ist nicht im Dokument eingebunden."));
   }
 
   const originalRect = view.wrapper.getBoundingClientRect();
@@ -355,7 +356,7 @@ function createSvgPrintArtifact(svg: string, width: number, height: number): HTM
   const svgElement = svgDocument.documentElement;
 
   if (parserError || svgElement.nodeName.toLowerCase() !== 'svg') {
-    throw new Error('Could not prepare SVG for PDF export.');
+    throw new Error(t("Could not prepare SVG for PDF export.", "SVG konnte nicht für den PDF-Export vorbereitet werden."));
   }
 
   const container = createDiv();
@@ -525,7 +526,7 @@ async function fetchAsDataUrl(url: string): Promise<string | null> {
     const contentType = response.headers['content-type'] ?? 'application/octet-stream';
     return await blobToDataUrl(new Blob([response.arrayBuffer], { type: contentType }));
   } catch (error) {
-    console.warn('Could not inline media for mindmap export:', url, error);
+    console.warn(t("Could not inline media for mindmap export:", "Medien konnten nicht in den Mindmap-Export eingebettet werden:"), url, error);
     return null;
   }
 }
@@ -534,7 +535,7 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
-    reader.onerror = () => reject(reader.error ?? new Error('Could not read media blob.'));
+    reader.onerror = () => reject(reader.error ?? new Error(t("Could not read media blob.", "Mediendaten konnten nicht gelesen werden.")));
     reader.readAsDataURL(blob);
   });
 }

@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { Component } from 'obsidian';
 import type { MapCard } from './map-layout';
 import { cardDetails, iconButton } from './map-render';
@@ -26,11 +27,11 @@ export class CardSearch {
     private readonly leave: () => void) {
     this.bar = parent.createDiv({ cls: 'eome-arg-search' });
     this.bar.hidden = true;
-    this.field = this.bar.createEl('input', { type: 'search', placeholder: 'Karten durchsuchen', attr: { 'aria-label': 'Karten durchsuchen' } });
+    this.field = this.bar.createEl('input', { type: 'search', placeholder: t("Search cards", "Karten durchsuchen"), attr: { 'aria-label': t("Search cards", "Karten durchsuchen") } });
     this.counter = this.bar.createSpan({ attr: { role: 'status' } });
-    this.previous = iconButton(this.bar, 'Vorheriger Treffer', 'chevron-up', () => this.step(-1));
-    this.next = iconButton(this.bar, 'Nächster Treffer', 'chevron-down', () => this.step(1));
-    iconButton(this.bar, 'Suche schließen', 'x', () => this.close());
+    this.previous = iconButton(this.bar, t("Previous match", "Vorheriger Treffer"), 'chevron-up', () => this.step(-1));
+    this.next = iconButton(this.bar, t("Next match", "Nächster Treffer"), 'chevron-down', () => this.step(1));
+    iconButton(this.bar, t("Close search", "Suche schließen"), 'x', () => this.close());
     controls.registerDomEvent(this.field, 'input', () => this.update(true));
     controls.registerDomEvent(this.bar, 'keydown', event => {
       if (event.isComposing || (event.key !== 'Escape' && (event.key !== 'Enter' || event.target !== this.field))) return;
@@ -75,7 +76,7 @@ export class CardSearch {
 
   private show(jump: boolean): void {
     const count = this.results.length;
-    this.counter.setText(count ? (this.index + 1) + ' / ' + count : this.field.value.trim() ? 'Keine Treffer' : '');
+    this.counter.setText(count ? (this.index + 1) + ' / ' + count : this.field.value.trim() ? t("No matches", "Keine Treffer") : '');
     if (jump && count) this.reveal(this.results[this.index]);
   }
 }

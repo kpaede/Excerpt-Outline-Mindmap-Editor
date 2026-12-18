@@ -663,8 +663,18 @@ If your plugin does not need CSS, delete this file.
   opacity: 0.4;
   z-index: 1000;
 }
+.mindmap-wrapper[data-eome-language="de"] {
+  --eome-drag-moving: "Verschieben …";
+  --eome-drag-before: "Auf gleicher Ebene davor einfügen";
+  --eome-drag-after: "Auf gleicher Ebene danach einfügen";
+  --eome-drag-first: "Als ersten Unterknoten einfügen";
+  --eome-drag-last: "Als letzten Unterknoten einfügen";
+  --eome-drag-child: "Als Unterknoten ablegen";
+  --eome-drag-invalid: "Hier nicht möglich";
+  --eome-drag-root: "Hier als ersten Knoten ablegen";
+}
 .mindmap-wrapper .mm-src::before {
-  content: "Moving...";
+  content: var(--eome-drag-moving, "Moving...");
   position: absolute;
   top: -22px;
   right: 0;
@@ -741,27 +751,27 @@ If your plugin does not need CSS, delete this file.
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 .mindmap-wrapper .mm-tgt.mm-tgt-sibling-before::after {
-  content: "Insert as sibling before";
+  content: var(--eome-drag-before, "Insert as sibling before");
   background: #2970ff;
 }
 .mindmap-wrapper .mm-tgt.mm-tgt-sibling-after::after {
-  content: "Insert as sibling after";
+  content: var(--eome-drag-after, "Insert as sibling after");
   background: #9059ff;
 }
 .mindmap-wrapper .mm-tgt.mm-tgt-first-child::after {
-  content: "Insert as first child";
+  content: var(--eome-drag-first, "Insert as first child");
   background: #31b549;
 }
 .mindmap-wrapper .mm-tgt.mm-tgt-last-child::after {
-  content: "Insert as last child";
+  content: var(--eome-drag-last, "Insert as last child");
   background: #d68420;
 }
 .mindmap-wrapper .mm-tgt.mm-tgt-child::after {
-  content: "Drop as child";
+  content: var(--eome-drag-child, "Drop as child");
   background: #31b549;
 }
 .mindmap-wrapper .mm-tgt.mm-tgt-invalid::after {
-  content: "Cannot move here";
+  content: var(--eome-drag-invalid, "Cannot move here");
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
@@ -1037,7 +1047,7 @@ body div.layout-options-modal {
 }
 
 .mindmap-wrapper .mindmap-empty-heading-drop-target.mm-tgt::after {
-  content: "Drop here as first node";
+  content: var(--eome-drag-root, "Drop here as first node");
   position: absolute;
   top: -24px;
   left: 50%;
@@ -1054,7 +1064,7 @@ body div.layout-options-modal {
 }
 
 .mindmap-wrapper .mindmap-empty-heading-drop-target.mm-tgt.mm-tgt-child::after {
-  content: "Drop here as first node";
+  content: var(--eome-drag-root, "Drop here as first node");
   background: #31b549;
 }
 
@@ -1997,7 +2007,8 @@ body:not(.mindmap-vector-printing) .mindmap-wrapper > .mindmap-overlay[data-over
   width: 1px;
   height: 1px;
   overflow: hidden;
-  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: -1px;
 }
 .eome-arg-columns {
   display: flex;
@@ -2303,7 +2314,6 @@ body:not(.mindmap-vector-printing) .mindmap-wrapper > .mindmap-overlay[data-over
 /* Embedded Markdown stays inside the selected workshop card. */
 .eome-arg-card.is-argument-editing:not(.is-joint) {
   z-index: 3;
-  height: auto !important;
   min-height: 120px;
 
   background: var(--background-primary);
@@ -2360,7 +2370,7 @@ body:not(.mindmap-vector-printing) .mindmap-wrapper > .mindmap-overlay[data-over
   padding: var(--size-4-2);
   font-size: var(--font-ui-small);
 }
-.eome-arg-side:has(> .eome-arg-side-form:not([hidden])) > :not(.eome-arg-side-form) { display: none; }
+.eome-arg-side.is-reviewing > :not(.eome-arg-side-form) { display: none; }
 .eome-arg-side-form > * { min-width: 0; max-width: 100%; }
 .eome-arg-side-form .eome-arg-inline-actions { flex-wrap: wrap; }
 .eome-arg-side-form .eome-arg-source-preview { margin: 0; }
@@ -2531,7 +2541,7 @@ body:not(.mindmap-vector-printing) .mindmap-wrapper > .mindmap-overlay[data-over
 }
 .eome-arg-comment-colours button:hover { box-shadow: inset 0 0 0 1px var(--eome-feedback, var(--text-muted)); }
 .eome-arg-comment-colours .svg-icon { width: 18px; height: 18px; }
-.eome-arg-comments:has(.eome-arg-compose:empty):has(details[hidden]) { display: none; }
+.eome-arg-comments[hidden] { display: none; }
 .eome-arg-comments { margin-bottom: var(--size-4-2); }
 .eome-arg-comments details[hidden], .eome-arg-compose:empty { display: none; }
 .eome-arg-compose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; align-items: center; }
@@ -2590,7 +2600,7 @@ body:not(.mindmap-vector-printing) .mindmap-wrapper > .mindmap-overlay[data-over
 .eome-arg-comment .clickable-icon { position: absolute; top: 2px; right: 2px; }
 
 /* Writing and checking stay in the text pane, independent of the canvas zoom. */
-.eome-arg-tabs { flex-wrap: wrap; column-gap: 1px; }
+.eome-arg-tabs { flex-wrap: wrap; gap: 8px 1px; }
 .eome-arg-panel { font-size: var(--font-ui-small); scrollbar-gutter: stable; }
 .eome-arg-panel .eome-arg-jump { max-width: 100%; overflow-wrap: anywhere; justify-content: flex-start; }
 .eome-arg-panel .eome-arg-jump:hover { background: var(--background-modifier-hover); }
@@ -2805,7 +2815,7 @@ button.eome-variant-arrow::after {
   background: var(--eome-family);
   margin-right: 5px;
 }
-.eome-type-choice:has(button[aria-pressed="true"]) {
+.eome-type-choice.is-active {
   box-shadow: inset 0 0 0 1px var(--eome-family,var(--interactive-accent));
   background: color-mix(in srgb,var(--eome-family,var(--interactive-accent)) 12%,var(--background-primary));
   color: var(--text-normal);
@@ -2834,7 +2844,7 @@ button.eome-variant-arrow::after {
   --icon-size:16px;
 }
 .eome-tool-gloss { display:flex; justify-content:center; color:var(--eome-family); }
-.eome-arg-surface .eome-arg-card:not(.is-joint) { height: auto !important; min-height: 96px; }
+.eome-arg-surface .eome-arg-card:not(.is-joint) { min-height: 96px; }
 .eome-arg-surface .eome-arg-card-header { cursor: grab; touch-action: none; user-select: none; min-height: 30px; }
 :is(.eome-arg-surface,.eome-arg-essay-section) .eome-arg-card-header :is(button.eome-arg-card-title,strong) {
   font-size: var(--font-ui-smaller);
@@ -2999,7 +3009,7 @@ button.eome-variant-arrow::after {
   background:var(--background-primary);
   --icon-size:14px;
 }
-.eome-arg-card[data-structure]:has(.eome-member-port) .eome-arg-comment-count { min-width:28px; }
+.eome-arg-card[data-structure] button.eome-arg-comment-count { min-width:28px; }
 .eome-arg-compose .eome-arg-status { grid-column:1/-1; }
 
 .eome-member-role {

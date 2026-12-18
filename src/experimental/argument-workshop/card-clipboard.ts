@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { encodeNodeContent } from '../../domain/outline-format';
 import { blankWorkshop, readWorkshop, finishWorkshop } from './codec';
 import { roleKeys, type WorkshopDocument, type Definition } from './model';
@@ -46,7 +47,7 @@ function cloneOutline(doc:WorkshopDocument, included:Set<string>, keys=uniqueCar
     const entity=entities.get(p.entity)!;
     const original=doc.definitions.get(p.entity);
     const d=original?.properties.definition;
-    if (!d || !original) throw new Error('Die Originalkarte fehlt.');
+    if (!d || !original) throw new Error(t("The original card is missing.", "Die Originalkarte fehlt."));
     let definition: Definition | undefined;
     if (entity===placement) {
       definition={...d,
@@ -63,7 +64,7 @@ function cloneOutline(doc:WorkshopDocument, included:Set<string>, keys=uniqueCar
         for (const role of roleKeys) definition.memberRoles[role]=ids(d.memberRoles[role],occurrences);
       }
       if (d.kind==='inference' && (!definition.conclusion || !definition.premises?.length)) {
-        throw new Error('Wähle auch die Prämissen und die Konklusion aus.');
+        throw new Error(t("Also select the premises and the conclusion.", "Wähle auch die Prämissen und die Konklusion aus."));
       }
     }
     return {depth,markdown:original.markdown,properties:{entity,placement,definition},checkbox:definition?original.node.checkbox:node.checkbox};
@@ -77,7 +78,7 @@ function encode(copy:Copy,indent='') {
 export function copyCards(snapshot:WorkshopSnapshot,selected:ReadonlySet<string>) {
   const branch=branchOf(snapshot,selected);
   const copies=cloneOutline(snapshot.document,branch.included);
-  if (!copies.length) throw new Error('Wähle eine Karte aus.');
+  if (!copies.length) throw new Error(t("Select a card.", "Wähle eine Karte aus."));
   return blankWorkshop()+copies.map(c=>encode(c).join('\n')).join('\n')+'\n';
 }
 
@@ -88,7 +89,7 @@ export function pasteCards(source:string,placement:string,text:string) {
   if (!clip.cards.length) return;
   const doc=readWorkshop(source);
   const target=doc.cards.find(c=>c.properties.placement===placement);
-  if (!target) throw new Error('Die Zielkarte fehlt.');
+  if (!target) throw new Error(t("The target card is missing.", "Die Zielkarte fehlt."));
   const keys=documentIdGenerator(doc);
   const copies=cloneOutline(clip,new Set(clip.cards.map(c=>c.properties.placement)),keys);
   const group=target.properties.definition?.structure;

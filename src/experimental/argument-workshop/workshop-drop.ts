@@ -1,3 +1,4 @@
+import { t, localizedLabels } from '../../i18n';
 import { combine, jointReason, type JointAction } from './joint-actions';
 import { acceptsBranch, categoryOwner, groupingHint, parentClaim, treeKinds } from './grouping';
 import { jointMembers } from './joint-layout';
@@ -26,10 +27,10 @@ export type WorkshopDrop = FolderPlan | { type: 'combine'; action: JointAction }
   { type: 'create'; item: QuickCard; target?: string; position?: Point };
 export interface DropPreview { label: string; plan?: WorkshopDrop }
 
-const labels: Record<LinkKind, string> = {
-  support: 'Als Grund', attack: 'Einwand', undercut: 'Schlusskritik', evidence: 'Als Beleg',
-  annotation: 'Kommentar', assesses: 'Prüfpunkt', 'essay-for': 'Essayabsatz',
-};
+const labels: Record<LinkKind, string> = localizedLabels(() => ({
+  support: t("As a reason", "Als Grund"), attack: t("Objection", "Einwand"), undercut: t("Undercutting objection", "Schlusskritik"), evidence: t("As evidence", "Als Beleg"),
+  annotation: t("Comment", "Kommentar"), assesses: t("Review item", "Prüfpunkt"), 'essay-for': t("Essay paragraph", "Essayabsatz"),
+}));
 
 function findCard(snapshot: WorkshopSnapshot, placement?: string): Card | undefined {
   return snapshot.document.cards.find(card => card.properties.placement === placement);
@@ -39,20 +40,20 @@ function folderDrop(snapshot: WorkshopSnapshot, ids: ReadonlySet<string>, folder
   const doc = snapshot.document;
   const owner = categoryOwner(doc, folder);
   const items = doc.cards.filter(c => ids.has(c.properties.placement));
-  if (!items.length || items.length !== ids.size) return { label: 'Karte fehlt' };
+  if (!items.length || items.length !== ids.size) return { label: t("Missing card", "Karte fehlt") };
   const { parents, premises } = treeKinds(doc);
   for (const [i, card] of items.entries()) {
     const { entity, definition: d } = card.properties;
     if (!d || d.role === 'thesis' || premises.has(entity) || !['statement', 'argument', 'inference'].includes(d.kind)) {
-      return { label: 'Ziehe eine Aussage oder einen ganzen Zweig in die Kategorie.' };
+      return { label: t("Drag a statement or a whole branch into the category.", "Ziehe eine Aussage oder einen ganzen Zweig in die Kategorie.") };
     }
     if ((folder.node.line >= card.node.line && folder.node.line <= card.node.endLine) ||
-        (i > 0 && items[i - 1].node.endLine >= card.node.line)) return { label: 'Wähle nur die obersten Karten der Zweige.' };
-    if (parents.get(card.node.line) === folder) return { label: 'Bereits in dieser Kategorie.' };
+        (i > 0 && items[i - 1].node.endLine >= card.node.line)) return { label: t("Select only the top cards of the branches.", "Wähle nur die obersten Karten der Zweige.") };
+    if (parents.get(card.node.line) === folder) return { label: t("Already in this category.", "Bereits in dieser Kategorie.") };
     const targets = d.conclusion ? [d.conclusion] : (d.links ?? []).map(l => l.target);
-    if (targets.some(id => id !== owner?.properties.entity)) return { label: 'Wähle eine Kategorie unter derselben Zielkarte.' };
+    if (targets.some(id => id !== owner?.properties.entity)) return { label: t("Choose a category under the same target card.", "Wähle eine Kategorie unter derselben Zielkarte.") };
   }
-  return { label: 'In „' + (folder.markdown.split('\n')[0] || 'Kategorie') + '“ einsortieren',
+  return { label: t("Move to “", "In „") + (folder.markdown.split('\n')[0] || t("Category", "Kategorie")) + t("”", "“ einsortieren"),
     plan: { type: 'folder', target: folder.properties.placement, placements: items.map(c => c.properties.placement) } };
 }
 
@@ -61,31 +62,31 @@ export function planWorkshopDrop(snapshot: WorkshopSnapshot, dragged: DragSubjec
   const target = findCard(snapshot, placement);
   if (dragged.type === 'palette') {
     const { item } = dragged;
-    if (item === quickCards.thesis) return { label: 'Die These ist der Ausgangspunkt der Karte.' };
+    if (item === quickCards.thesis) return { label: t("The thesis is the starting point of the map.", "Die These ist der Ausgangspunkt der Karte.") };
     const match = target && quickTarget(snapshot.document, item, placement);
     if (match?.premise && 'reason' in match.premise) {
-      return { label: 'Prämisse ergänzen', plan: { type: 'create', item, target: placement } };
+      return { label: t("Add premise", "Prämisse ergänzen"), plan: { type: 'create', item, target: placement } };
     }
     if (match) {
       if (match.target.properties.entity !== target.properties.entity) {
         const name = match.target.markdown.split('\n')[0] || match.target.properties.entity;
-        return { label: item.label + ' zu „' + name + '“ in dieser Kategorie', plan: { type: 'create', item, target: placement } };
+        return { label: item.label + t(" for “", " zu „") + name + t("” in this category", "“ in dieser Kategorie"), plan: { type: 'create', item, target: placement } };
       }
-      if (item.kind === 'comment') return { label: item.label + ' schreiben', plan: { type: 'create', item, target: placement } };
-      return { label: item.link || item === quickCards.premise ? item.label + ' hier hinzufügen' : item.label + ' hier einordnen',
+      if (item.kind === 'comment') return { label: item.label + t(" · Write", " schreiben"), plan: { type: 'create', item, target: placement } };
+      return { label: item.link || item === quickCards.premise ? item.label + t(" here", " hier hinzufügen") : item.label + t(" here", " hier einordnen"),
         plan: { type: 'create', item, target: placement } };
     }
     if (item.kind === 'comment') return { label: target && !snapshot.document.definitions.has(target.properties.entity)
-      ? 'Die verknüpfte Karte fehlt. Prüfe den Verweis in Check.' : 'Ziehe den Kommentar auf eine einzelne Karte.' };
+      ? t("The linked card is missing. Review the reference in Check.", "Die verknüpfte Karte fehlt. Sieh unter „Prüfung“ nach.") : t("Drag the comment onto one card.", "Ziehe den Kommentar auf eine einzelne Karte.") };
     if (item === quickCards.category || item === quickCards.statement) {
-      if (!target && point) return { label: item.label + ' anlegen', plan: { type: 'create', item } };
-      return { label: item === quickCards.category ? groupingHint : 'Auf die freie Fläche oder in eine Kategorie ziehen.' };
+      if (!target && point) return { label: item.label + t(" · Create", " anlegen"), plan: { type: 'create', item } };
+      return { label: item === quickCards.category ? groupingHint() : t("Drag into an empty area or category.", "Auf die freie Fläche oder in eine Kategorie ziehen.") };
     }
-    if (item === quickCards.premise) return { label: 'Ziehe die Prämisse auf einen Schluss, eine Prämisse oder einen einzelnen Grund.' };
+    if (item === quickCards.premise) return { label: t("Drag the premise onto an inference, a premise or a single reason.", "Ziehe die Prämisse auf einen Schluss, eine Prämisse oder einen einzelnen Grund.") };
     if (!target && point && item !== quickCards.critique) {
-      return { label: item.label + ' parken', plan: { type: 'create', item, position: point } };
+      return { label: item.label + t(" · Set aside", " parken"), plan: { type: 'create', item, position: point } };
     }
-    return { label: item.link ? targetHints[item.link] : 'Auf die freie Fläche ziehen' };
+    return { label: item.link ? targetHints[item.link] : t("Drag into an empty area", "Auf die freie Fläche ziehen") };
   }
 
   if (target?.properties.definition?.kind === 'category' && zone === 'center') {
@@ -97,42 +98,42 @@ export function planWorkshopDrop(snapshot: WorkshopSnapshot, dragged: DragSubjec
     const action = target && (dragged.selected.has(target.properties.placement)
       ? combine(snapshot, dragged.selected) : jointReason(snapshot, dragged.selected, target));
     return action ? { label: action.label, plan: { type: 'combine', action } }
-      : { label: 'Nur freie Aussagen lassen sich gemeinsam auf ein Ziel ziehen.' };
+      : { label: t("Only free statements can be dragged onto a target together.", "Nur freie Aussagen lassen sich gemeinsam auf ein Ziel ziehen.") };
   }
   const source = findCard(snapshot, dragged.placement);
-  if (!source) return { label: 'Karte fehlt' };
+  if (!source) return { label: t("Missing card", "Karte fehlt") };
   const entity = source.properties.entity;
   const canonical = snapshot.document.definitions.get(entity);
   const definition = canonical?.properties.definition;
-  if (definition?.role === 'thesis') return { label: 'Die These ist der Ausgangspunkt der Karte.' };
+  if (definition?.role === 'thesis') return { label: t("The thesis is the starting point of the map.", "Die These ist der Ausgangspunkt der Karte.") };
   if (!target) {
     const detached = !source.node.children.length && !definition?.links?.length && !definition?.inferences?.length &&
       !snapshot.graph.edges.some(edge => edge.source === entity || edge.target === entity);
     const canPark = definition && definition.kind !== 'inference' && definition.kind !== 'category' &&
       canonical === source && (source.properties.draft || detached);
     return canPark && point
-      ? { label: source.properties.draft ? 'Entwurf hier ablegen' : 'Als Entwurf parken',
+      ? { label: source.properties.draft ? t("Drop draft here", "Entwurf hier ablegen") : t("Set aside as draft", "Als Entwurf parken"),
         plan: { type: 'park', placement: dragged.placement, position: point } }
-      : { label: 'Zielkarte wählen' };
+      : { label: t("Choose target card", "Zielkarte wählen") };
   }
-  if (target === source) return { label: 'Andere Zielkarte wählen' };
-  if (target.node.line > source.node.line && target.node.line <= source.node.endLine) return { label: 'Die Zielkarte gehört zum eigenen Zweig' };
+  if (target === source) return { label: t("Choose another target card", "Andere Zielkarte wählen") };
+  if (target.node.line > source.node.line && target.node.line <= source.node.endLine) return { label: t("The target is in the same branch", "Die Zielkarte gehört zum eigenen Zweig") };
   const branch = { source: dragged.placement, target: target.properties.placement, position };
   if (zone !== 'center' && !explicitPremise) {
     const parent = snapshot.document.cards.find(card => card.node.children.includes(target.node));
-    if (definition && parent && !acceptsBranch(snapshot.document, parent, definition.kind)) return { label: groupingHint };
-    if (source.properties.draft || target.properties.draft) return { label: 'Ziehe den Entwurf auf eine Zielkarte.' };
+    if (definition && parent && !acceptsBranch(snapshot.document, parent, definition.kind)) return { label: groupingHint() };
+    if (source.properties.draft || target.properties.draft) return { label: t("Drag the draft onto a target card.", "Ziehe den Entwurf auf eine Zielkarte.") };
     const siblings = parent?.node.children ?? snapshot.document.roots;
-    if (!siblings.includes(source.node)) return { label: 'Nur auf derselben Ebene sortieren.' };
-    return { label: zone === 'before' ? 'Davor einordnen' : 'Dahinter einordnen', plan: { type: 'move', ...branch, zone } };
+    if (!siblings.includes(source.node)) return { label: t("Reorder at the same level only.", "Nur auf derselben Ebene sortieren.") };
+    return { label: zone === 'before' ? t("Place before", "Davor einordnen") : t("Place after", "Dahinter einordnen"), plan: { type: 'move', ...branch, zone } };
   }
   const to = target.properties.entity;
   const destination = snapshot.document.definitions.get(to)?.properties.definition;
-  if (!definition || !destination) return { label: 'Die Kartendefinition fehlt.' };
-  if (entity === to) return { label: 'Die Karten verweisen auf dieselbe Aussage.' };
+  if (!definition || !destination) return { label: t("The card definition is missing.", "Die Kartendefinition fehlt.") };
+  if (entity === to) return { label: t("The cards refer to the same statement.", "Die Karten verweisen auf dieselbe Aussage.") };
   const dest = snapshot.document.definitions.get(to)!;
   if (!acceptsBranch(snapshot.document, dest, definition.kind)) {
-    return { label: definition.kind === 'category' || destination.kind === 'category' ? groupingHint : 'Hier ist diese Zuordnung nicht möglich.' };
+    return { label: definition.kind === 'category' || destination.kind === 'category' ? groupingHint() : t("This association is not possible here.", "Hier ist diese Zuordnung nicht möglich.") };
   }
   const draft = source === canonical && source.properties.draft;
   const neutral = definition.kind === 'statement' && !definition.links?.length && !definition.role &&
@@ -141,14 +142,14 @@ export function planWorkshopDrop(snapshot: WorkshopSnapshot, dragged: DragSubjec
   const inFolder = parent?.properties.definition?.kind === 'category';
   if (inFolder && parentClaim(snapshot.document, source) === dest &&
       (definition.conclusion === to || definition.links?.some(l => l.target === to))) {
-    return { label: 'Aus der Kategorie nehmen', plan: { type: 'move', ...branch, zone: 'center' } };
+    return { label: t("Remove from category", "Aus der Kategorie nehmen"), plan: { type: 'move', ...branch, zone: 'center' } };
   }
   if (definition.kind === 'category' && categoryOwner(snapshot.document, dest) !== parentClaim(snapshot.document, source)) {
     const members = snapshot.document.cards.filter(c => c.node.line > source.node.line && c.node.line <= source.node.endLine);
     const prev = parentClaim(snapshot.document, source);
     if (prev && members.some(c => c.properties.definition?.conclusion === prev.properties.entity ||
         c.properties.definition?.links?.some(l => l.target === prev.properties.entity))) {
-      return { label: 'Die Karten in dieser Kategorie beziehen sich noch auf das bisherige Ziel.' };
+      return { label: t("Cards in this category still refer to the previous target.", "Die Karten in dieser Kategorie beziehen sich noch auf das bisherige Ziel.") };
     }
   }
   if (explicitPremise || destination.kind === 'inference') {
@@ -157,9 +158,9 @@ export function planWorkshopDrop(snapshot: WorkshopSnapshot, dragged: DragSubjec
   }
   if (destination.kind === 'inference' && definition.kind === 'statement') {
     const alreadyUsed = destination.premises?.includes(entity) || destination.conclusion === entity;
-    if (!alreadyUsed && (!neutral || canonical !== source)) return { label: 'Diese Karte hat bereits eine andere Beziehung.' };
-    return alreadyUsed ? { label: 'Aussage gehört bereits zu diesem Schluss' }
-      : { label: 'Als gemeinsame Prämisse hinzufügen', plan: { type: 'premise', statement: entity, inference: to, branch } };
+    if (!alreadyUsed && (!neutral || canonical !== source)) return { label: t("This card already has another relation.", "Diese Karte hat bereits eine andere Beziehung.") };
+    return alreadyUsed ? { label: t("Statement already belongs to this inference", "Aussage gehört bereits zu diesem Schluss") }
+      : { label: t("Add as a linked premise", "Als gemeinsame Prämisse hinzufügen"), plan: { type: 'premise', statement: entity, inference: to, branch } };
   }
   if (explicitPremise) {
     const match = premiseTarget(snapshot.document, target);
@@ -167,46 +168,46 @@ export function planWorkshopDrop(snapshot: WorkshopSnapshot, dragged: DragSubjec
       const conclusion = 'step' in match ? match.step.properties.definition!.conclusion : match.conclusion.properties.entity;
       const owner = 'step' in match ? match.step : match.reason;
       if (entity !== conclusion && !(owner.node.line > source.node.line && owner.node.line <= source.node.endLine)) {
-        return { label: 'Als Prämisse ergänzen', plan: { type: 'joint', statement: entity, partner: to } };
+        return { label: t("Add as premise", "Als Prämisse ergänzen"), plan: { type: 'joint', statement: entity, partner: to } };
       }
     }
-    return { label: 'Ziehe eine freie Aussage auf einen Grund, Einwand oder Schluss.' };
+    return { label: t("Drag a free statement onto a reason, objection or inference.", "Ziehe eine freie Aussage auf einen Grund, Einwand oder Schluss.") };
   }
   if (definition.kind === 'inference' && destination.kind === 'statement') {
-    if (definition.conclusion === to || definition.premises?.includes(to)) return { label: 'Die Aussage gehört bereits zum Schluss.' };
+    if (definition.conclusion === to || definition.premises?.includes(to)) return { label: t("The statement already belongs to the inference.", "Die Aussage gehört bereits zum Schluss.") };
     const nested = parentClaim(snapshot.document, source)?.properties.entity === definition.conclusion;
-    return { label: 'Gemeinsamen Schluss umhängen', plan: {
+    return { label: t("Move joint inference", "Gemeinsamen Schluss umhängen"), plan: {
       type: 'conclusion', inference: entity, target: to, branch: nested ? branch : undefined,
     } };
   }
   if (definition.kind === 'inference' && destination.kind === 'argument') {
-    if (destination.inferences?.includes(entity)) return { label: 'Der Schluss gehört bereits zum Argument.' };
-    return { label: 'Als Schritt im Argument verwenden', plan: { type: 'step', inference: entity, argument: to } };
+    if (destination.inferences?.includes(entity)) return { label: t("The inference already belongs to this argument.", "Der Schluss gehört bereits zum Argument.") };
+    return { label: t("Use as a step in the argument", "Als Schritt im Argument verwenden"), plan: { type: 'step', inference: entity, argument: to } };
   }
   if (canGroup(definition.kind, destination.kind) && (destination.kind === 'category' || definition.kind === 'category')) {
-    return { label: 'Gruppieren · Bezüge beibehalten', plan: { type: 'move', ...branch, zone: 'center' } };
+    return { label: t("Group · Keep references", "Gruppieren · Bezüge beibehalten"), plan: { type: 'move', ...branch, zone: 'center' } };
   }
   if (definition.kind === 'statement' && snapshot.graph.edges.some(edge =>
     edge.source === entity && edge.kind === 'premise' &&
     snapshot.document.definitions.get(edge.target)?.properties.definition?.premises?.includes(to))) {
-    return { label: 'In der Outline vor oder hinter der anderen Prämisse ablegen.' };
+    return { label: t("Drop before or after the other premise in the outline.", "In der Outline vor oder hinter der anderen Prämisse ablegen.") };
   }
   if (definition.kind === 'statement' && treeKinds(snapshot.document).premises.has(entity) && !definition.links?.length) {
-    return { label: 'Ziehe den gemeinsamen Rahmen, um das Ziel zu ändern.' };
+    return { label: t("Drag the shared frame to change the target.", "Ziehe den gemeinsamen Rahmen, um das Ziel zu ändern.") };
   }
   if (position && !draft && neutral && canGroup(definition.kind, destination.kind)) {
-    return { label: 'Als Unterkarte einordnen', plan: { type: 'move', ...branch, zone: 'center' } };
+    return { label: t("Place as child", "Als Unterkarte einordnen"), plan: { type: 'move', ...branch, zone: 'center' } };
   }
   const relation = dragRelation(definition);
-  if (!relation) return { label: 'Öffne per Rechtsklick die Beziehungen der Karte.' };
+  if (!relation) return { label: t("Right-click the card to access its relations.", "Öffne per Rechtsklick die Beziehungen der Karte.") };
   if (!acceptsRelation(definition.kind, relation, destination.kind)) return { label: targetHints[relation] };
   const existing = definition.links?.filter(link => link.kind === relation) ?? [];
-  if (existing.some(link => link.target === to)) return { label: 'Dieser Bezug besteht bereits' };
+  if (existing.some(link => link.target === to)) return { label: t("This reference already exists", "Dieser Bezug besteht bereits") };
   const replace = existing.length === 1 ? existing[0].id : undefined;
   const nested = replace && parentClaim(snapshot.document, source)?.properties.entity === existing[0].target;
   const move = canonical === source && (draft || nested || !existing.length) ? branch : undefined;
-  const label = (definition.kind === 'note' ? 'Notiz' : definition.role === 'reply' ? 'Erwiderung' : labels[relation]) + (replace ? ' umhängen' : ' zuordnen');
-  return { label: move && source.node.children.length ? label + ' · mit Unterkarten' : label,
+  const label = (definition.kind === 'note' ? t("Note", "Notiz") : definition.role === 'reply' ? t("Reply", "Erwiderung") : labels[relation]) + (replace ? t(" to a new parent", " umhängen") : t(" · Assign", " zuordnen"));
+  return { label: move && source.node.children.length ? label + t(" · with children", " · mit Unterkarten") : label,
     plan: { type: 'relation', entity, relation, target: to, replace, branch: move } };
 }
 
@@ -224,7 +225,7 @@ export function applyWorkshopDrop(source: string, snapshot: WorkshopSnapshot,
     case 'joint': {
       const partner = snapshot.document.definitions.get(plan.partner);
       const match = partner && premiseTarget(snapshot.document, partner);
-      if (!match) throw new Error('Das Ziel der Prämisse fehlt.');
+      if (!match) throw new Error(t("The target of the premise is missing.", "Das Ziel der Prämisse fehlt."));
       const assigned = assignDrafts(source, [plan.statement]);
       return addPremise(assigned, match, plan.statement, documentIdGenerator(snapshot.document));
     }
@@ -251,20 +252,20 @@ export function applyWorkshopDrop(source: string, snapshot: WorkshopSnapshot,
       const d = snapshot.document.definitions.get(plan.inference)?.properties.definition;
       if (d?.kind !== 'inference' || d.premises?.includes(plan.target) ||
           snapshot.document.definitions.get(plan.target)?.properties.definition?.kind !== 'statement') {
-        throw new Error('Wähle eine andere Aussage als Ziel.');
+        throw new Error(t("Choose another statement as the target.", "Wähle eine andere Aussage als Ziel."));
       }
       const changed = reviseDefinition(source, plan.inference, { conclusion: plan.target });
       return place(assignDrafts(changed, [plan.target]), plan);
     }
     case 'step': {
       const argument = snapshot.document.definitions.get(plan.argument)?.properties.definition;
-      if (argument?.kind !== 'argument') throw new Error('Zielargument fehlt.');
+      if (argument?.kind !== 'argument') throw new Error(t("Target argument missing.", "Zielargument fehlt."));
       const changed = reviseDefinition(source, plan.argument, { inferences: [...argument.inferences ?? [], plan.inference] });
       return assignDrafts(changed, [plan.argument]);
     }
     case 'premise': {
       const definition = snapshot.document.definitions.get(plan.inference)?.properties.definition;
-      if (definition?.kind !== 'inference') throw new Error('Zielschluss fehlt.');
+      if (definition?.kind !== 'inference') throw new Error(t("Target inference missing.", "Zielschluss fehlt."));
       const changed = reviseDefinition(source, plan.inference, { premises: [...new Set([...definition.premises!, plan.statement])] });
       return place(assignDrafts(changed, [plan.statement]), plan);
     }
@@ -280,11 +281,11 @@ export function applyLink(source:string,snapshot:WorkshopSnapshot,plan:RelationP
   if (!definition || !destination || plan.entity === plan.target || !acceptsRelation(definition.kind, plan.relation, destination.kind)) {
     throw new Error(targetHints[plan.relation]);
   }
-  if (!acceptsBranch(snapshot.document, snapshot.document.definitions.get(plan.target)!, definition.kind)) throw new Error(groupingHint);
+  if (!acceptsBranch(snapshot.document, snapshot.document.definitions.get(plan.target)!, definition.kind)) throw new Error(groupingHint());
   const links = [...definition.links ?? []];
-  if (links.some(link => link.kind === plan.relation && link.target === plan.target)) throw new Error('Dieser Bezug besteht bereits.');
+  if (links.some(link => link.kind === plan.relation && link.target === plan.target)) throw new Error(t("This reference already exists.", "Dieser Bezug besteht bereits."));
   const index = links.findIndex(link => link.id === plan.replace && link.kind === plan.relation);
-  if (plan.replace && index === -1) throw new Error('Der bisherige Bezug fehlt.');
+  if (plan.replace && index === -1) throw new Error(t("The previous reference is missing.", "Der bisherige Bezug fehlt."));
   if (index !== -1) links[index] = { ...links[index], target: plan.target };
   else links.push({ id: newLinkId(), kind: plan.relation, target: plan.target });
   const changed = reviseDefinition(source, plan.entity, { links });

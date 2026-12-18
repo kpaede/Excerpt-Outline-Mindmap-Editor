@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { TFile, Setting, ToggleComponent, Notice } from 'obsidian';
 import { FrontmatterStorage } from '../../storage/frontmatter-storage';
 import { applyMobileMenuPosition } from './menu-positioning';
@@ -99,14 +100,14 @@ export class GeneralSettingsMenu {
   }
 
   private buildContent() {
-    this.container.createEl('h3', { text: 'General settings' });
+    this.container.createEl('h3', { text: t("General settings", "Allgemeine Einstellungen") });
     // Header styling provided via CSS
 
     this.addSelectSetting(
-      'Keyboard Navigation',
-      'Choose how arrow keys move the selection.',
+      t("Keyboard Navigation", "Tastaturnavigation"),
+      t("Choose how arrow keys move the selection.", "Lege fest, wie die Pfeiltasten die Auswahl bewegen."),
       ['hierarchical', 'spatial'],
-      ['Hierarchical (Tree)', 'Spatial (Visual)'],
+      [t("Hierarchical (Tree)", "Hierarchisch (Baumstruktur)"), t("Spatial (Visual)", "Räumlich (visuell)")],
       () => this.settings.keyboardNavigation,
       (val) => {
         this.settings.keyboardNavigation = val as 'hierarchical' | 'spatial';
@@ -115,8 +116,8 @@ export class GeneralSettingsMenu {
     );
 
     if (!this.view?.hideTaskOptions) new Setting(this.container)
-      .setName('Show checkbox toggle on non-checkbox nodes')
-      .setDesc('Display a checkbox icon when hovering over nodes that are not already task list items.')
+      .setName(t("Show checkbox toggle on non-checkbox nodes", "Kontrollkästchen auch bei normalen Knoten anbieten"))
+      .setDesc(t("Display a checkbox icon when hovering over nodes that are not already task list items.", "Zeige beim Überfahren von Knoten ohne Aufgabenstatus ein Symbol für das Kontrollkästchen."))
       .addToggle((toggle: ToggleComponent) =>
         toggle
           .setValue(this.settings.showCheckboxesOnHover ?? false)
@@ -127,15 +128,15 @@ export class GeneralSettingsMenu {
               try {
                 await this.view.frontmatterStorage.updateGeneralSettings(this.view.file, this.settings);
               } catch (error) {
-                console.error('Failed to save general settings to frontmatter:', error);
+                console.error(t("Failed to save general settings to frontmatter:", "Allgemeine Einstellungen konnten nicht im Frontmatter gespeichert werden:"), error);
               }
             }
           })
       );
 
     if (!this.view?.hideTaskOptions) new Setting(this.container)
-      .setName('Inherit parent type for new children')
-      .setDesc('Create new child nodes with the same bullet or checkbox type as their parent.')
+      .setName(t("Inherit parent type for new children", "Listentyp des übergeordneten Knotens übernehmen"))
+      .setDesc(t("Create new child nodes with the same bullet or checkbox type as their parent.", "Neue Unterknoten übernehmen den Aufzählungs- oder Aufgabentyp ihres übergeordneten Knotens."))
       .addToggle((toggle: ToggleComponent) =>
         toggle
           .setValue(this.settings.inheritParentListTypeForChildren ?? false)
@@ -146,7 +147,7 @@ export class GeneralSettingsMenu {
               try {
                 await this.view.frontmatterStorage.updateGeneralSettings(this.view.file, this.settings);
               } catch (error) {
-                console.error('Failed to save general settings to frontmatter:', error);
+                console.error(t("Failed to save general settings to frontmatter:", "Allgemeine Einstellungen konnten nicht im Frontmatter gespeichert werden:"), error);
               }
             }
           })
@@ -154,13 +155,13 @@ export class GeneralSettingsMenu {
 
     const modeDescription = () => {
       const count = countMultilineThoughts(this.view?.getFlatNodes?.() ?? []);
-      return `Classic closes on Enter. ${count} multiline ${count === 1 ? 'thought keeps its' : 'thoughts keep their'} full editor. No text is converted.`;
+      return t(`Classic closes on Enter. ${count} multiline ${count === 1 ? 'thought keeps its' : 'thoughts keep their'} full editor. No text is converted.`, `Enter beendet die einzeilige Bearbeitung. Mehrzeilige Knoten (${count}) behalten den vollständigen Editor. Texte bleiben unverändert.`);
     };
     const modeDescriptionEl = this.addSelectSetting(
-      'Node editing',
+      t("Node editing", "Knoten bearbeiten"),
       modeDescription(),
       ['multiline', 'single-line'],
-      ['Multiline Markdown', 'Classic single line'],
+      [t("Multiline Markdown", "Mehrzeiliges Markdown"), t("Classic single line", "Klassisch, einzeilig")],
       () => this.settings.nodeEditingMode ?? 'multiline',
       value => {
         this.settings.nodeEditingMode = value as NodeEditingMode;
@@ -171,7 +172,7 @@ export class GeneralSettingsMenu {
     );
 
     this.view?.addOptions?.(this.container);
-    const closeBtn = this.container.createEl('button', { text: 'Close' });
+    const closeBtn = this.container.createEl('button', { text: t("Close", "Schließen") });
     closeBtn.classList.add('fullwidth-button');
     closeBtn.addEventListener('click', () => this.close());
   }
@@ -207,7 +208,7 @@ export class GeneralSettingsMenu {
           try {
             await this.view.frontmatterStorage.updateGeneralSettings(this.view.file, this.settings);
           } catch (error) {
-            console.error('Failed to save general settings to frontmatter:', error);
+            console.error(t("Failed to save general settings to frontmatter:", "Allgemeine Einstellungen konnten nicht im Frontmatter gespeichert werden:"), error);
           }
         }
     

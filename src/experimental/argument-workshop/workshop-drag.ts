@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { linePatterns, lineWeights, patternOf } from './line-style';
 import { insertionTarget, type InsertDrop } from './insert-on-line';
 import { wirePreview } from './wire-preview';
@@ -54,7 +55,7 @@ export class WorkshopDrag extends Component {
       if (wire?.dataset.relationId && wire.querySelector('path[data-wire]') && this.context && !element?.closest('a,.eome-rail-port,text,foreignObject')) {
         const end = element?.closest('[data-wire-end=source]') ? 'source' : 'target';
         if (event.button===0) event.preventDefault();
-        this.start(event,this.context.surface,{type:'rewire',id:wire.dataset.relationId,end},'Verbindung verschieben');
+        this.start(event,this.context.surface,{type:'rewire',id:wire.dataset.relationId,end},t("Move connection", "Verbindung verschieben"));
         return;
       }
       const handle = element?.closest<HTMLElement>('[data-card-placement], .eome-arg-outline-title[data-placement]');
@@ -62,7 +63,7 @@ export class WorkshopDrag extends Component {
       if (!handle || !placement || event.button !== 0 || !event.isPrimary || !this.context || this.state) return;
       if (element?.closest('.eome-connect')) {
         const from = this.context.layout.cards.get(placement)?.card.entity;
-        if (from) this.start(event,handle,{type:'tool',from,tool:this.choice()},'Verbindung ziehen');
+        if (from) this.start(event,handle,{type:'tool',from,tool:this.choice()},t("Drag to connect", "Verbindung ziehen"));
         return;
       }
       if (handle.dataset.cardPlacement) {
@@ -76,7 +77,7 @@ export class WorkshopDrag extends Component {
       const branch = branchOf(this.context.snapshot,selected.has(placement) ? selected : [placement]);
       const moving = Array.from(this.context.surface.querySelectorAll<HTMLElement>('[data-card-placement]'))
         .filter(el=>branch.included.has(el.dataset.cardPlacement!));
-      this.start(event,handle,{type:'branch',placement,branch},'Zweig verschieben',moving);
+      this.start(event,handle,{type:'branch',placement,branch},t("Move branch", "Zweig verschieben"),moving);
     });
     this.registerDomEvent(this.win, 'pointermove', this.move, { capture: true, passive: false });
     this.registerDomEvent(this.win, 'pointerup', this.release, true);
@@ -99,7 +100,7 @@ export class WorkshopDrag extends Component {
 
   bindTool(handle: HTMLElement, choice: () => ToolChoice): void {
     this.registerDomEvent(handle, 'mousedown', e => { if (e.button === 0) e.preventDefault(); });
-    this.registerDomEvent(handle, 'pointerdown', e => this.start(e, handle, { type: 'tool', tool: choice() }, 'Auf ein Ziel ziehen'));
+    this.registerDomEvent(handle, 'pointerdown', e => this.start(e, handle, { type: 'tool', tool: choice() }, t("Drag onto a target", "Auf ein Ziel ziehen")));
   }
 
   bindPalette(handle: HTMLElement, item: QuickCard, allowTouch: boolean): void {
@@ -125,8 +126,8 @@ export class WorkshopDrag extends Component {
 
   updateConnector(tool:ToolChoice) {
     const p = tool.predicate;
-    const label = p ? ['Verbindung ziehen',gloss(p),directionNames[p.direction],linePatterns[patternOf(p)],lineWeights[p.weight ?? 'medium']].filter(Boolean).join(' · ')
-      : 'Beziehung auswählen';
+    const label = p ? [t("Drag to connect", "Verbindung ziehen"),gloss(p),directionNames[p.direction],linePatterns[patternOf(p)],lineWeights[p.weight ?? 'medium']].filter(Boolean).join(' · ')
+      : t("Select relation", "Beziehung auswählen");
     this.map.querySelectorAll<HTMLButtonElement>('.eome-connect').forEach(button=>{
       button.title = label;
       button.dataset.preview = p ? gloss(p) + ' ' + ({forward:'→',backward:'←',both:'↔',symmetric:'—'})[p.direction] : '';
@@ -223,7 +224,7 @@ export class WorkshopDrag extends Component {
         return {zone,result:insertionTarget(context.snapshot,line,tool,subject.type==='branch' ? subject.branch : undefined)};
       }
       if (subject.type==='branch') {
-        if (!card || !placement) return {zone,result:{label:'Auf eine Karte oder einen Rahmen ziehen'}};
+        if (!card || !placement) return {zone,result:{label:t("Drag onto a card or frame", "Auf eine Karte oder einen Rahmen ziehen")}};
         const hasChildren = !!context.snapshot.document.cards.find(c=>c.properties.placement===placement)?.node.children.length;
         const intent = getDropIntent({clientX:x,clientY:y},card,{targetHasChildren:hasChildren});
         return {zone,mark:card,result:planBranch(context.snapshot,subject.branch,subject.placement,placement,intent,this.choice())};
@@ -240,8 +241,8 @@ export class WorkshopDrag extends Component {
         if (result.plan) {
           result.plan.position = {placement,intent};
           result.label = intent.kind==='sibling'
-            ? intent.siblingInsertPosition==='before' ? 'Davor einfügen' : 'Dahinter einfügen'
-            : intent.childInsertPosition==='first' ? 'Als erste Unterkarte' : 'Als letzte Unterkarte';
+            ? intent.siblingInsertPosition==='before' ? t("Insert before", "Davor einfügen") : t("Insert after", "Dahinter einfügen")
+            : intent.childInsertPosition==='first' ? t("As first child", "Als erste Unterkarte") : t("As last child", "Als letzte Unterkarte");
         }
         return {mark:card,zone,result};
       }
@@ -258,7 +259,7 @@ export class WorkshopDrag extends Component {
     const target=card && context.snapshot.document.definitions.get(card.entity);
     const plan=placement && target && acceptsBranch(context.snapshot.document,target,'comment')
       ? {type:'comment' as const,item:state.subject.item,target:placement} : undefined;
-    return {mark:mark ?? undefined,zone:'center',result:{plan,label:plan ? 'Kommentar hinzufügen':'Auf eine Karte ziehen'}};
+    return {mark:mark ?? undefined,zone:'center',result:{plan,label:plan ? t("Add comment", "Kommentar hinzufügen"):t("Drag onto a card", "Auf eine Karte ziehen")}};
   }
 
   private preview(): void {

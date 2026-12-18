@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { applyBranch, branchOf, planBranch, type Branch } from './card-motion';
 import { readWorkshop } from './codec';
 import { documentIdGenerator } from './card-ids';
@@ -15,26 +16,26 @@ export function insertionTarget(snapshot:WorkshopSnapshot,edge:string,tool:ToolC
   const child=guide ? guide.properties.entity : r && !r.onRelation ? bindings.childOfPair(r.source,r.target) : undefined;
   const treeChild=child && (guide || bindings.primary.get(child)===edge) ? document.definitions.get(child) : undefined;
   const error=(label:string)=>({label,plan:undefined,treeChild:undefined});
-  if (!r && !treeChild) return error('Hier lässt sich keine Karte einschieben');
-  if (r?.participants.length && bindings.bound.has(edge)) return error('Gemeinsame Beziehung zuerst aufteilen');
+  if (!r && !treeChild) return error(t("Cannot insert a card here", "Hier lässt sich keine Karte einschieben"));
+  if (r?.participants.length && bindings.bound.has(edge)) return error(t("Split the shared relation first", "Gemeinsame Beziehung zuerst aufteilen"));
   const placement=branch?.roots[0];
   if (branch) {
     const card=document.cards.find(c=>c.properties.placement===placement);
     if (branch.roots.length!==1 || !card?.properties.definition || !acceptsContent(card) || card.properties.definition.structure)
-      return error('Eine einzelne Inhaltskarte wählen');
+      return error(t("Select one content card", "Eine einzelne Inhaltskarte wählen"));
     const entity=card.properties.entity;
     if (r && (r.source===entity || (!r.onRelation && r.target===entity) || r.participants.includes(entity)))
-      return error('Karte bereits verbunden');
+      return error(t("Card already connected", "Karte bereits verbunden"));
     if (treeChild) {
       if (branch.included.has(treeChild.properties.placement) || bindings.parent.get(child!)===entity)
-        return error('Ziel liegt im eigenen Zweig');
+        return error(t("Target is inside this branch", "Ziel liegt im eigenen Zweig"));
       const old=bindings.primary.get(entity);
       if (old && (!snapshot.relations.some(x=>x.id===old && !x.participants.length) ||
-        snapshot.relations.some(x=>x.onRelation && x.target===old))) return error('Bisherige Beziehung hat weitere Bezüge');
+        snapshot.relations.some(x=>x.onRelation && x.target===old))) return error(t("Other items refer to the existing relation", "Bisherige Beziehung hat weitere Bezüge"));
     }
   }
   const plan:InsertDrop={type:'insert',edge,placement,tool};
-  return {label:'Karte dazwischenschieben',plan,treeChild};
+  return {label:t("Insert card here", "Karte dazwischenschieben"),plan,treeChild};
 }
 
 /** One undo step. Keep the original relation ID on its source side, so

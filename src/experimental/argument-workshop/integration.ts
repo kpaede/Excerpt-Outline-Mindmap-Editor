@@ -1,7 +1,10 @@
+import { localizedCommand } from '../../commands/localized-command';
+import { t, onLanguageChange } from '../../i18n';
 import { fitWorkshopEmbed, parseWorkshopEmbed } from './workshop-embed';
 import { Component, MarkdownRenderChild, Notice, TFile, type MarkdownPostProcessorContext } from 'obsidian';
+import englishExample from '../../../docs/argument-workshop/freedom.md';
 import example from '../../../docs/argument-workshop/denklandschaft.md';
-import { VIEW_TYPE_ARGUMENT_WORKSHOP, WORKSHOP_LABEL } from '../../constants';
+import { VIEW_TYPE_ARGUMENT_WORKSHOP, viewLabels } from '../../constants';
 import type MindmapPlugin from '../../main';
 import { blankWorkshop } from './codec';
 import { workshopSnapshot } from './controller';
@@ -10,24 +13,24 @@ import { renderTextPanel, type PanelMode } from './text-panel';
 import { WorkshopView } from './workshop-view';
 
 async function createWorkshop(plugin: MindmapPlugin, demo: boolean): Promise<void> {
-  const base = demo ? 'Argumentationswerkstatt Beispiel' : 'Argumentationswerkstatt';
+  const base = demo ? t("Argument workshop example", "Argumentationswerkstatt Beispiel") : t("Argument workshop", "Argumentationswerkstatt");
   let path = `${base}.md`;
   for (let n = 2; await plugin.app.vault.adapter.exists(path); n++) path = `${base} ${n}.md`;
-  const file = await plugin.app.vault.create(path, demo ? example : blankWorkshop());
+  const file = await plugin.app.vault.create(path, demo ? t(englishExample,example) : blankWorkshop());
   await plugin.openWorkshopReplacingLeaf(file);
 }
 
-function report(error: unknown): void { new Notice(error instanceof Error ? error.message : 'Argumentationswerkstatt konnte nicht geöffnet werden.'); }
+function report(error: unknown): void { new Notice(error instanceof Error ? error.message : t("Could not open the argument workshop.", "Argumentationswerkstatt konnte nicht geöffnet werden.")); }
 
 export function registerArgumentWorkshop(plugin: MindmapPlugin): void {
   plugin.registerView(VIEW_TYPE_ARGUMENT_WORKSHOP, leaf => new WorkshopView(leaf, plugin));
   plugin.register(() => plugin.app.workspace.detachLeavesOfType(VIEW_TYPE_ARGUMENT_WORKSHOP));
-  plugin.addCommand({ id: 'create-argument-workshop', name: 'Argumentationswerkstatt anlegen',
+  localizedCommand(plugin,{ id: 'create-argument-workshop', name: () => t("Create argument workshop", "Argumentationswerkstatt anlegen"),
     callback: () => { void createWorkshop(plugin, false).catch(report); } });
-  plugin.addCommand({ id: 'create-argument-workshop-example', name: 'Beispiel für die Argumentationswerkstatt anlegen',
+  localizedCommand(plugin,{ id: 'create-argument-workshop-example', name: () => t("Create argument workshop example", "Beispiel für die Argumentationswerkstatt anlegen"),
     callback: () => { void createWorkshop(plugin, true).catch(report); } });
-  plugin.addCommand({
-    id: 'open-argument-workshop', name: WORKSHOP_LABEL,
+  localizedCommand(plugin,{
+    id: 'open-argument-workshop', name: () => viewLabels.workshop,
     checkCallback(checking) {
       const file = plugin.app.workspace.getActiveFile();
       if (!file || file.extension !== 'md') return false;
@@ -38,14 +41,14 @@ export function registerArgumentWorkshop(plugin: MindmapPlugin): void {
   plugin.registerMarkdownCodeBlockProcessor('argument-workshop-eome', (source, el, ctx) => {
     const options=parseWorkshopEmbed(source);
     if (!options) {
-      el.createEl('p', { text:'Gib eine Notiz und optional eine Größe (1–400 %), map, outline, essay oder check in der nächsten Zeile an.' });
+      el.createEl('p', { text:t("Enter a note, then optionally a size (1–400%), map, outline, essay or check on the next line.", "Gib eine Notiz und optional eine Größe (1–400 %), map, outline, essay oder check in der nächsten Zeile an.") });
       return;
     }
     const {reference,mode,percent}=options;
     const file = plugin.app.metadataCache.getFirstLinkpathDest(reference, ctx.sourcePath);
-    if (!(file instanceof TFile) || file.extension !== 'md') { el.createEl('p', { text: 'Werkstattnotiz nicht gefunden.' }); return; }
+    if (!(file instanceof TFile) || file.extension !== 'md') { el.createEl('p', { text: t("Workshop note not found.", "Werkstattnotiz nicht gefunden.") }); return; }
     if (file.path === ctx.sourcePath || el.closest('.eome-arg-embed')) {
-      el.createEl('p', { text: 'Verschachtelte Werkstatt-Einbettung ausgelassen.' });
+      el.createEl('p', { text: t("Skipped nested workshop embed.", "Verschachtelte Werkstatt-Einbettung ausgelassen.") });
       return;
     }
     el.addClass('eome-arg-embed');
@@ -80,6 +83,7 @@ class WorkshopEmbed extends MarkdownRenderChild {
       dirty=true;
       schedule();
     };
+    this.register(onLanguageChange(()=>invalidate(this.file)));
     this.registerEvent(this.plugin.app.vault.on('modify',invalidate));
     this.registerEvent(this.plugin.app.vault.on('rename',invalidate));
     this.registerEvent(this.plugin.app.vault.on('delete', file => {
@@ -87,7 +91,7 @@ class WorkshopEmbed extends MarkdownRenderChild {
       deleted=true;
       this.revision++;
       this.clear();
-      this.containerEl.createEl('p', { text: 'Werkstattnotiz wurde gelöscht.' });
+      this.containerEl.createEl('p', { text: t("Workshop note deleted.", "Werkstattnotiz wurde gelöscht.") });
     }));
     const observer=new IntersectionObserver(entries=>{
       visible=entries[entries.length-1].isIntersecting;
@@ -112,7 +116,7 @@ class WorkshopEmbed extends MarkdownRenderChild {
       const rendering = this.addChild(new Component());
       this.rendering = rendering;
       const toolbar=this.containerEl.createDiv({cls:'eome-arg-embed-bar'});
-      const button = toolbar.createEl('button', { type:'button', text: 'Werkstatt öffnen' });
+      const button = toolbar.createEl('button', { type:'button', text: t("Open workshop", "Werkstatt öffnen") });
       rendering.registerDomEvent(button, 'click', () => { void this.plugin.openWorkshopReplacingLeaf(this.file).catch(report); });
       const host = this.containerEl.createDiv({ cls: this.mode === 'map' ? 'eome-arg-map eome-arg-embed-map' : 'eome-arg-panel' });
       if (this.mode === 'map') {
@@ -122,7 +126,7 @@ class WorkshopEmbed extends MarkdownRenderChild {
     } catch (error) {
       if (revision !== this.revision) return;
       this.clear();
-      this.containerEl.createEl('p', { text: error instanceof Error ? error.message : 'Werkstatt konnte nicht geladen werden.' });
+      this.containerEl.createEl('p', { text: error instanceof Error ? error.message : t("Could not load workshop.", "Werkstatt konnte nicht geladen werden.") });
     }
   }
 }

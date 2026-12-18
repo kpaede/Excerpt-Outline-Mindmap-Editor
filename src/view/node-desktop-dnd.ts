@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Notice } from 'obsidian';
 import type { OutlineNode } from '../utils/outline';
 import type { MindmapView } from './mindmap-view';
@@ -21,7 +22,7 @@ interface AttachDesktopNodeDndOptions {
 }
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Unknown error';
+  return error instanceof Error ? error.message : t("Unknown error", "Unbekannter Fehler");
 }
 
 export function attachDesktopNodeDndHandlers({
@@ -148,7 +149,7 @@ export function attachDesktopNodeDndHandlers({
         const srcNodeFromOutline = flatCurrent.find((node) => node.line === parseInt(srcLine, 10));
         if (srcNodeFromOutline && srcNodeFromOutline.line !== nodeToUse.line) {
           if (isInvalidMoveTarget(srcNodeFromOutline, nodeToUse)) {
-            new Notice('Cannot move a node into its own children.');
+            new Notice(t("Cannot move a node into its own children.", "Ein Knoten kann nicht in seine eigenen Unterknoten verschoben werden."));
             return;
           }
 
@@ -162,8 +163,8 @@ export function attachDesktopNodeDndHandlers({
               dropIntent.kind === 'sibling' ? dropIntent.siblingInsertPosition : 'after'
             );
           } catch (error) {
-            console.error('Move subtree failed:', error);
-            new Notice('Move failed: ' + errorMessage(error));
+            console.error(t("Move subtree failed:", "Verschieben des Zweigs fehlgeschlagen:"), error);
+            new Notice(t("Move failed: ", "Verschieben fehlgeschlagen: ") + errorMessage(error));
           }
         }
         return;
@@ -179,8 +180,8 @@ export function attachDesktopNodeDndHandlers({
             await view.executeAddChildTextCommand(nodeToUse, txtData, dropIntent.childInsertPosition);
           }
         } catch (error) {
-          console.error('Add child text failed:', error);
-          new Notice('Failed to add content: ' + errorMessage(error));
+          console.error(t("Add child text failed:", "Hinzufügen des Unterknotens fehlgeschlagen:"), error);
+          new Notice(t("Failed to add content: ", "Inhalt konnte nicht hinzugefügt werden: ") + errorMessage(error));
         }
       }
   

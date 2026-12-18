@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { paintLine, type LineStyle } from './line-style';
 import { linePicker } from './line-picker';
 import { chooseCardType, familyButton, typeButton, Variants } from './type-menu';
@@ -29,7 +30,7 @@ export function buildTools(host: HTMLElement, drag: WorkshopDrag, create: () => 
     block.createEl('h4', { text: name });
     return block;
   };
-  const cardBlock = section('Karte');
+  const cardBlock = section(t("Card", "Karte"));
   const types = cardBlock.createDiv({ cls: 'eome-tool-grid' });
   const variants=new Variants();
   const cardPick=(type:ContentType)=>{
@@ -49,8 +50,8 @@ export function buildTools(host: HTMLElement, drag: WorkshopDrag, create: () => 
     item.main.dataset.content=content;
     return item;
   });
-  const relations = section('Beziehung');
-  const directions = relations.createDiv({cls:'eome-directions',attr:{role:'group','aria-label':'Beziehungsrichtung'}});
+  const relations = section(t("Relation", "Beziehung"));
+  const directions = relations.createDiv({cls:'eome-directions',attr:{role:'group','aria-label':t("Relation direction", "Beziehungsrichtung")}});
   const directionButtons = (Object.keys(directionNames) as Direction[]).map(dir => {
     const b = button(directions,'',() => {
       const p = selected ?? choice.predicate;
@@ -74,7 +75,7 @@ export function buildTools(host: HTMLElement, drag: WorkshopDrag, create: () => 
     return variants.get(family,p?.family===family ? p.subtype : undefined);
   };
   const choices=[...familyKeys,undefined].map(family=>{
-    if (!family) return typeButton(grid,'Ohne',()=>setPredicate());
+    if (!family) return typeButton(grid,t("None", "Ohne"),()=>setPredicate());
     const apply=(subtype?:string)=>{
       variants.set(family,subtype);
       setPredicate(family,subtype);
@@ -84,9 +85,9 @@ export function buildTools(host: HTMLElement, drag: WorkshopDrag, create: () => 
   const preview = button(host, '', create);
   preview.addClass('eome-tool-preview');
   drag.bindTool(preview, currentTool);
-  const grouping = section('Komplex bilden');
+  const grouping = section(t("Create complex", "Komplex bilden"));
   const groups = structureKeys.filter(type=>type!=='visual').map(type => {
-    const title = type === 'argument' ? 'Argumentation' : type === 'development' ? 'Entwicklung' : 'Allgemein';
+    const title = type === 'argument' ? 'Argumentation' : type === 'development' ? t("Development", "Entwicklung") : t("General", "Allgemein");
     const b = button(grouping,'',() => group(type));
     b.dataset.structure = type;
     b.title = structures[type];
@@ -95,7 +96,7 @@ export function buildTools(host: HTMLElement, drag: WorkshopDrag, create: () => 
     b.appendText(title);
     return b;
   });
-  const colours = section('Kommentare').createDiv({ cls: 'eome-arg-comment-colours' });
+  const colours = section(t("Comments", "Kommentare")).createDiv({ cls: 'eome-arg-comment-colours' });
   const notes = comments.map((item,i) => {
     const b = button(colours, '', () => comment(item));
     b.addClass('eome-arg-quick-action');
@@ -130,11 +131,11 @@ export function buildTools(host: HTMLElement, drag: WorkshopDrag, create: () => 
   }
   function refresh() {
     const p = selected ?? choice.predicate;
-    relations.querySelector('h4')!.setText(binding==='guide' ? 'Elternbeziehung hinzufügen'
-      : selected ? (binding==='parent' ? 'Elternbeziehung' : 'Querverbindung') : 'Beziehung');
+    relations.querySelector('h4')!.setText(binding==='guide' ? t("Add parent relation", "Elternbeziehung hinzufügen")
+      : selected ? (binding==='parent' ? t("Parent relation", "Elternbeziehung") : t("Cross-link", "Querverbindung")) : t("Relation", "Beziehung"));
     refreshLines(p);
     const active = editing ?? choice;
-    cardBlock.querySelector('h4')!.setText(editing ? 'Karte bearbeiten' : 'Karte');
+    cardBlock.querySelector('h4')!.setText(editing ? t("Edit card", "Karte bearbeiten") : t("Card", "Karte"));
     cards.forEach((item,i)=>{
       const type=contentKeys[i];
       const pick=cardPick(type);
@@ -166,8 +167,8 @@ export function buildTools(host: HTMLElement, drag: WorkshopDrag, create: () => 
       const line = preview.createDiv({ cls: 'eome-tool-gloss', attr:{'aria-label':gloss(p)} });
       paintLine(drawDirection(line,p.direction),p);
     } else delete preview.dataset.family;
-    preview.setAttribute('aria-label',toolLabel(currentTool()) + ' ziehen');
-    preview.title = 'Auf ein Ziel ziehen oder per Klick zur Auswahl hinzufügen';
+    preview.setAttribute('aria-label',toolLabel(currentTool()) + t(" · Drag", " ziehen"));
+    preview.title = t("Drag onto a target or click to add to the selection", "Auf ein Ziel ziehen oder per Klick zur Auswahl hinzufügen");
   }
   refresh();
   return {

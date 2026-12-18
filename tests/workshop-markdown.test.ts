@@ -1,3 +1,4 @@
+import './german-workshop';
 import { describe, it, expect, vi } from 'vitest';
 import { WorkshopController, workshopSnapshot } from '../src/experimental/argument-workshop/controller';
 import { editEntity, reviewEntity } from '../src/experimental/argument-workshop/operations';
@@ -50,7 +51,7 @@ describe('opening ordinary Markdown as an argument workshop', () => {
     await expect(controller.mutate(change)).rejects.toThrow(/unverändert/);
     expect(vault.getText()).toBe('- Test');
     confirm.mockImplementation(async () => { vault.external('Anderer Text'); return true; });
-    await expect(controller.mutate(change)).rejects.toThrow(/externally/);
+    await expect(controller.mutate(change)).rejects.toThrow(/extern geändert/);
     expect(vault.getText()).toBe('Anderer Text');
     expect(controller.canUndo()).toBe(false);
   });
@@ -72,7 +73,7 @@ describe('opening ordinary Markdown as an argument workshop', () => {
       expect(workshopSnapshot(header + typed).document.source).toBe(header + typed);
       expect(preferredView(parseNoteProperties(header))).toBe('eome-argument-workshop');
     }
-    expect(() => workshopSnapshot('---\neome-outline-format: 5\n---\n- Test')).toThrow(/Unsupported/);
+    expect(() => workshopSnapshot('---\neome-outline-format: 5\n---\n- Test')).toThrow(/Nicht unterstütztes/);
     expect(() => workshopSnapshot(typed.replace('-> [a]', '-> Fehler'))).toThrow(/Zeile/);
   });
 });

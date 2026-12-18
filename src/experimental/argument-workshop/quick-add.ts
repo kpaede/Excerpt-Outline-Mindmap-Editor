@@ -1,3 +1,4 @@
+import { t, localizedLabels } from '../../i18n';
 import { addComment } from './comments';
 import { acceptsBranch, categoryOwner, groupingHint } from './grouping';
 import { documentIdGenerator } from './card-ids';
@@ -20,33 +21,33 @@ export interface QuickCard {
 }
 
 
-export const quickCards = {
-  statement: { label: 'Aussage', icon: 'square', kind: 'statement' },
-  essay: { label: 'Essayabsatz', icon: 'file-text', kind: 'essay', link: 'essay-for' },
-  thesis: { label: 'These', icon: 'flag', kind: 'statement', role: 'thesis' },
-  reason: { label: 'Grund', icon: 'arrow-up-right', kind: 'statement', link: 'support' },
-  objection: { label: 'Einwand', icon: 'circle-minus', kind: 'statement', role: 'objection', link: 'attack' },
-  reply: { label: 'Erwiderung', icon: 'reply', kind: 'statement', role: 'reply', link: 'attack' },
-  critique: { label: 'Schlusskritik', icon: 'unlink', kind: 'statement', link: 'undercut' },
-  premise: { label: 'Prämisse', icon: 'list-plus', kind: 'statement' },
-  draft: { label: 'Freier Entwurf', icon: 'sticky-note', kind: 'statement' },
+export const quickCards = localizedLabels(() => ({
+  statement: { label: t("Statement", "Aussage"), icon: 'square', kind: 'statement' },
+  essay: { label: t("Essay paragraph", "Essayabsatz"), icon: 'file-text', kind: 'essay', link: 'essay-for' },
+  thesis: { label: t("Thesis", "These"), icon: 'flag', kind: 'statement', role: 'thesis' },
+  reason: { label: t("Reason", "Grund"), icon: 'arrow-up-right', kind: 'statement', link: 'support' },
+  objection: { label: t("Objection", "Einwand"), icon: 'circle-minus', kind: 'statement', role: 'objection', link: 'attack' },
+  reply: { label: t("Reply", "Erwiderung"), icon: 'reply', kind: 'statement', role: 'reply', link: 'attack' },
+  critique: { label: t("Undercutting objection", "Schlusskritik"), icon: 'unlink', kind: 'statement', link: 'undercut' },
+  premise: { label: t("Premise", "Prämisse"), icon: 'list-plus', kind: 'statement' },
+  draft: { label: t("Draft", "Freier Entwurf"), icon: 'sticky-note', kind: 'statement' },
   argument: { label: 'Argument', icon: 'git-fork', kind: 'argument' },
-  note: { label: 'Notiz', icon: 'sticky-note', kind: 'note', link: 'annotation' },
-  category: { label: 'Kategorie', icon: 'folder', kind: 'category' },
-  criterion: { label: 'Prüfpunkt', icon: 'list-checks', kind: 'criterion', link: 'assesses' },
-  comment: { label: 'Kommentar', icon: 'message-square', kind: 'comment', link: 'annotation' },
-} satisfies Record<string, QuickCard>;
+  note: { label: t("Note", "Notiz"), icon: 'sticky-note', kind: 'note', link: 'annotation' },
+  category: { label: t("Category", "Kategorie"), icon: 'folder', kind: 'category' },
+  criterion: { label: t("Review item", "Prüfpunkt"), icon: 'list-checks', kind: 'criterion', link: 'assesses' },
+  comment: { label: t("Comment", "Kommentar"), icon: 'message-square', kind: 'comment', link: 'annotation' },
+} satisfies Record<string, QuickCard>));
 
-export const sources: QuickCard[] = sourceTypes.map(([type, label, icon]) => ({
-  label, icon, sourceType: type === 'source' ? undefined : type, kind: 'source', link: 'evidence',
-}));
+export const sources: QuickCard[] = localizedLabels(()=>sourceTypes.map(([type, label, icon]) => ({
+  label, icon, sourceType: type === 'source' ? undefined : type, kind: 'source' as const, link: 'evidence' as const,
+})));
 
-export const comments: QuickCard[] = [
+export const comments: QuickCard[] = localizedLabels(() => ([
   quickCards.comment,
-  { ...quickCards.comment, label: 'Grüner Kommentar', verdict: 'positive' },
-  { ...quickCards.comment, label: 'Oranger Kommentar', verdict: 'needs-work' },
-  { ...quickCards.comment, label: 'Roter Kommentar', verdict: 'problem' },
-];
+  { ...quickCards.comment, label: t("Green comment", "Grüner Kommentar"), verdict: 'positive' },
+  { ...quickCards.comment, label: t("Orange comment", "Oranger Kommentar"), verdict: 'needs-work' },
+  { ...quickCards.comment, label: t("Red comment", "Roter Kommentar"), verdict: 'problem' },
+]));
 
 export function quickTarget(doc: WorkshopDocument, item: QuickCard, at?: string) {
   const placement = doc.cards.find(card => card.properties.placement === at);
@@ -73,13 +74,13 @@ export function insertQuickCard(source: string, item: QuickCard, markdown: strin
     if (!match) throw new Error(targetHints.annotation);
     return addComment(source, match.target.properties.entity, { text: markdown, verdict: item.verdict });
   }
-  if (item.kind === 'category' && !match && at) throw new Error(groupingHint);
-  if (item === quickCards.statement && at && !match) throw new Error('Lege eine Aussage auf der freien Fläche oder in einer Kategorie an.');
-  if (item === quickCards.premise && !match) throw new Error('Wähle einen Schluss, eine seiner Prämissen oder einen einzelnen Grund für eine Aussage.');
+  if (item.kind === 'category' && !match && at) throw new Error(groupingHint());
+  if (item === quickCards.statement && at && !match) throw new Error(t("Create a statement in an empty area or a category.", "Lege eine Aussage auf der freien Fläche oder in einer Kategorie an."));
+  if (item === quickCards.premise && !match) throw new Error(t("Select an inference, one of its premises, or a single reason for a statement.", "Wähle einen Schluss, eine seiner Prämissen oder einen einzelnen Grund für eine Aussage."));
   const park = !!point && !at && item !== quickCards.thesis && item !== quickCards.statement && item !== quickCards.category;
   if (item.link && !match && (!park || item === quickCards.critique)) throw new Error(targetHints[item.link]);
   if (at && !match && !item.link && item !== quickCards.thesis && item !== quickCards.draft) {
-    throw new Error('Wähle eine Aussage, ein Argument oder eine Kategorie zum Einordnen.');
+    throw new Error(t("Select a statement, argument or category to place the card.", "Wähle eine Aussage, ein Argument oder eine Kategorie zum Einordnen."));
   }
   const about = match?.target.properties.entity;
   const draft = item === quickCards.draft || park;

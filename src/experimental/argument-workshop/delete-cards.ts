@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { relationshipIndex } from './relationship-index';
 import { Modal, type App } from 'obsidian';
 import { deleteMultipleNodesKeepChildrenInText } from '../../domain/mindmap-file';
@@ -119,7 +120,7 @@ export function deleteCards(source: string, placements: ReadonlySet<string>, edg
   if (!placements.size && !edge) return source;
   const doc = readWorkshop(source);
   const selected = doc.cards.filter(card => placements.has(card.properties.placement));
-  if (selected.length !== placements.size) throw new Error('Die Auswahl hat sich geändert.');
+  if (selected.length !== placements.size) throw new Error(t("The selection has changed.", "Die Auswahl hat sich geändert."));
   const cleaned = cleanDefinitions(doc,placements,edge);
   const result = deleteMultipleNodesKeepChildrenInText(doc.workingSource, selected.map(card => card.node));
   const remaining = readWorkshop(result);
@@ -146,13 +147,13 @@ export function deleteCards(source: string, placements: ReadonlySet<string>, edg
 export class ConfirmCardDeletion extends Modal {
   constructor(app:App, private count:number, private extra:number, private hasFrames:boolean, private onlyComplex:boolean, private confirm:(full:boolean)=>void, private closed:()=>void) { super(app); }
   onOpen():void {
-    this.setTitle(this.onlyComplex ? 'Komplex entfernen' : this.count===1 ? 'Karte löschen' : this.count+' Karten löschen');
+    this.setTitle(this.onlyComplex ? t("Remove complex", "Komplex entfernen") : this.count===1 ? t("Delete card", "Karte löschen") : this.count+t(" cards to delete", " Karten löschen"));
     const buttons = this.contentEl.createDiv({cls:'modal-button-container'});
-    const cancel = buttons.createEl('button',{text:'Abbrechen'});
+    const cancel = buttons.createEl('button',{text:t("Cancel", "Abbrechen")});
     cancel.onclick = ()=>this.close();
     const choose = (full:boolean)=>{ this.close(); this.confirm(full); };
-    buttons.createEl('button',{text:this.onlyComplex ? 'Nur Komplex entfernen' : this.count===1 ? 'Nur diese Karte' : 'Nur markierte Karten'}).onclick = ()=>choose(false);
-    buttons.createEl('button',{text:(this.hasFrames ? 'Mit Mitgliedern und Unterkarten' : 'Mit Unterkarten')+' (+'+this.extra+')',cls:'mod-warning'})
+    buttons.createEl('button',{text:this.onlyComplex ? t("Remove complex only", "Nur Komplex entfernen") : this.count===1 ? t("This card only", "Nur diese Karte") : t("Selected cards only", "Nur markierte Karten")}).onclick = ()=>choose(false);
+    buttons.createEl('button',{text:(this.hasFrames ? t("Include members and children", "Mit Mitgliedern und Unterkarten") : t("Include children", "Mit Unterkarten"))+' (+'+this.extra+')',cls:'mod-warning'})
       .onclick = ()=>choose(true);
     cancel.focus();
   }

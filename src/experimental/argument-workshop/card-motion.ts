@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { acceptsContent, attach } from './landscape';
 import { relationshipIndex } from './relationship-index';
 import { gloss, type ToolChoice } from './vocabulary';
@@ -68,26 +69,26 @@ export function planBranch(snapshot:WorkshopSnapshot, branch:Branch, placement:s
   const frameOnly = frames.members.has(target);
   const into = frameOnly ? target : frames.owners.get(target);
   if (!branch.roots.length || branch.included.has(target) || (into && branch.included.has(into))) {
-    return {label:'Ziel liegt im eigenen Zweig'};
+    return {label:t("Target is inside this branch", "Ziel liegt im eigenen Zweig")};
   }
-  if (frameOnly && [...branch.included].every(key=>frames.ancestors(key).has(target))) return {label:'Bereits Mitglied'};
+  if (frameOnly && [...branch.included].every(key=>frames.ancestors(key).has(target))) return {label:t("Already a member", "Bereits Mitglied")};
   const card = snapshot.document.cards.find(c=>id(c)===placement);
   const targetCard = snapshot.document.cards.find(c=>id(c)===target);
   const child = card?.properties.entity;
   const restoreOnly = !!(intent.kind==='child' && !frameOnly && branch.roots.length===1 && child &&
     tool.predicate && acceptsContent(card) && acceptsContent(targetCard) &&
     snapshot.bindings.parent.get(child)===targetCard?.properties.entity && !snapshot.bindings.primary.has(child));
-  const action = restoreOnly ? 'Beziehung ergänzen · '+gloss(tool.predicate!) : frameOnly ? 'In Gruppe aufnehmen' : intent.kind === 'sibling'
-    ? intent.siblingInsertPosition === 'before' ? 'Davor einordnen' : 'Dahinter einordnen'
-    : intent.childInsertPosition === 'first' ? 'Als erste Unterkarte' : 'Als letzte Unterkarte';
+  const action = restoreOnly ? t("Add relation · ", "Beziehung ergänzen · ")+gloss(tool.predicate!) : frameOnly ? t("Add to group", "In Gruppe aufnehmen") : intent.kind === 'sibling'
+    ? intent.siblingInsertPosition === 'before' ? t("Place before", "Davor einordnen") : t("Place after", "Dahinter einordnen")
+    : intent.childInsertPosition === 'first' ? t("As first child", "Als erste Unterkarte") : t("As last child", "Als letzte Unterkarte");
   const plan:BranchDrop = {type:'branch',branch,placement,target,intent,into,frameOnly,tool,restoreOnly};
   const count = branch.included.size;
-  return {label:action + (count > 1 ? ' · ' + count + ' Karten' : ''),plan};
+  return {label:action + (count > 1 ? ' · ' + count + t(" cards", " Karten") : ''),plan};
 }
 
 export function applyBranch(source:string,snapshot:WorkshopSnapshot,drop:BranchDrop) {
   const {branch,target,intent,into,frameOnly} = drop;
-  if (!planBranch(snapshot,branch,drop.placement,target,intent).plan) throw new Error('Unzulässiges Ziel.');
+  if (!planBranch(snapshot,branch,drop.placement,target,intent).plan) throw new Error(t("Invalid target.", "Unzulässiges Ziel."));
   if (drop.restoreOnly && drop.tool?.predicate) return connectMissing(source,[drop.placement],drop.tool);
   const members = snapshot.document.cards.map(id).filter(key=>branch.included.has(key)).filter(key=>{
     const owner = snapshot.frames.owners.get(key);

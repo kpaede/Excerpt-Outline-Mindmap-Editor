@@ -1,3 +1,4 @@
+import './german-workshop';
 import { describe, expect, it } from 'vitest';
 import { blankWorkshop, standardOutline } from '../src/experimental/argument-workshop/codec';
 import { addComment, deleteComment } from '../src/experimental/argument-workshop/comments';

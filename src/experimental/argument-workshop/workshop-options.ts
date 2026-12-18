@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { connectionControls } from './connection-options';
 import { Component, Setting } from 'obsidian';
 import { FloatingToolbar } from '../../ui/toolbar/floating-toolbar';
@@ -20,25 +21,25 @@ interface Actions {
 }
 
 function workshopControls(host: HTMLElement, options: ReturnType<typeof workshopSettings>, actions: Actions): void {
-  host.createEl('h3',{text:'Neue Karten per Tastatur'});
-  new Setting(host).setName('Kartentyp').addDropdown(dropdown=>dropdown
+  host.createEl('h3',{text:t("New cards via keyboard", "Neue Karten per Tastatur")});
+  new Setting(host).setName(t("Card type", "Kartentyp")).addDropdown(dropdown=>dropdown
     .addOptions(contentTypes).setValue(options.keyboard.content)
     .onChange(value=>actions.save({keyboardCard:value as ContentType})));
-  new Setting(host).setName('Beziehung zur Elternkarte').addDropdown(dropdown=>dropdown
-    .addOptions({...families,none:'Ohne'}).setValue(options.keyboard.predicate?.family ?? 'none')
+  new Setting(host).setName(t("Relation to parent", "Beziehung zur Elternkarte")).addDropdown(dropdown=>dropdown
+    .addOptions({...families,none:t("None", "Ohne")}).setValue(options.keyboard.predicate?.family ?? 'none')
     .onChange(value=>actions.save({keyboardRelation:value as Family|'none'})));
-  host.createEl('h3', { text: 'Linien für neue Beziehungen' });
+  host.createEl('h3', { text: t("Lines for new relations", "Linien für neue Beziehungen") });
   for (const family of familyKeys) {
     new Setting(host).setName(families[family]).addDropdown(dropdown => dropdown
-      .addOption('','Vorgabe des Typs')
-      .addOptions({forward:'→ Zum Ziel',backward:'← Vom Ziel',both:'↔ Beidseitig',symmetric:'— Ohne Pfeil'})
+      .addOption('',t("Type default", "Vorgabe des Typs"))
+      .addOptions({forward:t("→ To target", "→ Zum Ziel"),backward:t("← From target", "← Vom Ziel"),both:t("↔ Bidirectional", "↔ Beidseitig"),symmetric:t("— No arrow", "— Ohne Pfeil")})
       .setValue(options.directions[family] ?? '')
       .onChange(value=>actions.save({[directionKey(family)]:value ? value as Direction : undefined})));
   }
-  host.createEl('h3', { text: 'Outline' });
+  host.createEl('h3', { text: t("Outline", "Gliederung") });
   for (const [label, option, key] of [
-    ['Nummerierung', 'numbers', 'outlineNumbers'], ['Rollen', 'labels', 'outlineLabels'],
-    ['Einrückung', 'indent', 'outlineIndent'], ['Farben', 'colour', 'outlineColour'],
+    [t("Numbering", "Nummerierung"), 'numbers', 'outlineNumbers'], [t("Roles", "Rollen"), 'labels', 'outlineLabels'],
+    [t("Indentation", "Einrückung"), 'indent', 'outlineIndent'], [t("Colors", "Farben"), 'colour', 'outlineColour'],
   ] as const) {
     new Setting(host).setName(label).addToggle(toggle => toggle.setValue(options.outline[option])
       .onChange(value => actions.save({ [key]: value })));

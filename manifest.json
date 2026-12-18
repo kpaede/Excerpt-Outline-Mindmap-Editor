@@ -1,9 +1,9 @@
 {
 	"id": "excerpt-outline-mindmap-editor",
 	"name": "Excerpt-Outline-Mindmap-Editor",
-	"version": "0.2.6",
+	"version": "0.3.0",
 	"minAppVersion": "1.8.7",
-	"description": "A visual drag-n-drop mindmap editor (with markdown outline under the hood).",
+	"description": "Edit Markdown outlines as mind maps and argument maps, review comments, and write essays.",
 	"author": "Kornelius Paede",
 	"authorUrl": "https://dramaturgie.lol/",
 	"isDesktopOnly": false

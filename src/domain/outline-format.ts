@@ -1,16 +1,17 @@
+import { t } from '../i18n';
 import type { CheckboxState, OutlineNode } from '../utils/outline';
 
 export const FORMAT_KEY = 'eome-outline-format';
 export class OutlineFormatError extends Error {
   constructor(message: string, public readonly line: number = 0) {
-    super(`Line ${line + 1}: ${message}`);
+    super(t('Line ', 'Zeile ') + `${line + 1}: ${message}`);
   }
 }
 
 export function frontmatterEnd(lines: string[]): number {
   if (lines[0] !== '---') return 0;
   const end = lines.findIndex((line, index) => index > 0 && /^(---|\.\.\.)$/.test(line));
-  if (end < 0) throw new OutlineFormatError('Unclosed frontmatter.');
+  if (end < 0) throw new OutlineFormatError(t("Unclosed frontmatter.", "Frontmatter nicht abgeschlossen."));
   return end + 1;
 }
 
@@ -21,7 +22,7 @@ export function outlineVersion(markdown: string): 1 | 2 {
   const properties = lines.slice(1, end - 1).filter(line => /^(?:eome-outline-format|["']eome-outline-format["'])\s*:/.test(line));
   if (!properties.length) return 1;
   if (properties.length !== 1 || !/^[^:]+:\s*(?:2|"2"|'2')\s*(?:#.*)?$/.test(properties[0])) {
-    throw new OutlineFormatError('Unsupported or duplicate eome-outline-format.');
+    throw new OutlineFormatError(t("Unsupported or duplicate eome-outline-format.", "Nicht unterstütztes oder doppeltes eome-outline-format."));
   }
   return 2;
 }
@@ -35,14 +36,14 @@ function decodeFirst(text: string): string {
 
 export function encodeNodeContent(text: string, checkbox: CheckboxState, indent: string): string[] {
   const lines = text.replace(/\r\n/g, '\n').split('\n');
-  if (/\r/.test(lines.join('\n'))) throw new OutlineFormatError('Bare carriage return is unsupported.');
+  if (/\r/.test(lines.join('\n'))) throw new OutlineFormatError(t("Bare carriage return is unsupported.", "Ein einzelnes Wagenrücklaufzeichen wird nicht unterstützt."));
   if (/^(?:\\|\[(?: |x|X)\] )/.test(lines[0])) lines[0] = `\\${lines[0]}`;
   const task = checkbox === 'none' ? '' : checkbox === 'checked' ? '[x] ' : '[ ] ';
   return [`${indent}- ${task}${lines[0]}`, ...lines.slice(1).map(line => `${indent}  ${line}`)];
 }
 
 export function parseMultilineOutline(markdown: string): OutlineNode[] {
-  if (/\r(?!\n)/.test(markdown)) throw new OutlineFormatError('Bare carriage return is unsupported.');
+  if (/\r(?!\n)/.test(markdown)) throw new OutlineFormatError(t("Bare carriage return is unsupported.", "Ein einzelnes Wagenrücklaufzeichen wird nicht unterstützt."));
   const lines = markdown.split(/\r?\n/);
   const roots: OutlineNode[] = [];
   const stack: OutlineNode[] = [];
@@ -76,14 +77,14 @@ export function parseMultilineOutline(markdown: string): OutlineNode[] {
     const match = line.match(/^(\t*)- (.*)$/);
     if (!match) {
       if (/^[\t ]+\S|^-|^[*+]($|\s)|^\d+\.($|\s)/.test(line)) {
-        throw new OutlineFormatError('Expected tabs followed by "- ", or an immediate content continuation with two spaces.', i);
+        throw new OutlineFormatError(t("Expected tabs followed by \"- \", or an immediate content continuation with two spaces.", "Erwartet werden Tabulatoren mit „- “ oder eine direkte Fortsetzung mit zwei Leerzeichen."), i);
       }
       closeStack(0);
       continue;
     }
     const depth = match[1].length;
     closeStack(depth);
-    if (depth > stack.length) throw new OutlineFormatError('A child has no parent at the preceding depth.', i);
+    if (depth > stack.length) throw new OutlineFormatError(t("A child has no parent at the preceding depth.", "Einem Unterknoten fehlt der übergeordnete Knoten auf der vorherigen Ebene."), i);
     let text = match[2];
     let checkbox: CheckboxState = 'none';
     const task = text.match(/^\[( |x|X)\] (.*)$/);

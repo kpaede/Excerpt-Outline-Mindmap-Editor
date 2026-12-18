@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { MindmapView } from '../../view/mindmap-view';
 import { applyMobileMenuPosition } from './menu-positioning';
 
@@ -77,12 +78,12 @@ export class ZoomOptionsMenu {
   private buildMenuContent(container: HTMLElement): void {
     const currentZoom = this.view.cy?.zoom() ?? this.view.layoutOptions.zoomFactor ?? 1;
 
-    container.createEl('h3', { text: 'Zoom options' });
+    container.createEl('h3', { text: t("Zoom options", "Zoomoptionen") });
 
     const settingEl = container.createDiv({ cls: 'setting-item' });
     const infoEl = settingEl.createDiv({ cls: 'setting-item-info' });
     infoEl.createDiv({ text: 'Zoom', cls: 'setting-item-name' });
-    infoEl.createDiv({ text: 'Current canvas zoom level', cls: 'setting-item-description' });
+    infoEl.createDiv({ text: t("Current canvas zoom level", "Aktueller Zoom der Arbeitsfläche"), cls: 'setting-item-description' });
 
     const controlEl = settingEl.createDiv({ cls: 'setting-item-control' });
     const slider = controlEl.createEl('input', { type: 'range' });
@@ -105,7 +106,7 @@ export class ZoomOptionsMenu {
 
     if (this.view.commitZoom) slider.onchange = () => this.view.commitZoom?.(Number(slider.value));
     const actions = container.createDiv({ cls: 'zoom-options-actions' });
-    const fitButton = actions.createEl('button', { text: 'Fit to view' });
+    const fitButton = actions.createEl('button', { text: t("Fit to view", "Ansicht einpassen") });
     fitButton.addEventListener('click', () => {
       this.view.fitToView();
       const fittedZoom = this.view.cy?.zoom() ?? currentZoom;
@@ -120,7 +121,7 @@ export class ZoomOptionsMenu {
       valueEl.textContent = this.formatZoom(1);
     });
 
-    const closeButton = container.createEl('button', { text: 'Close' });
+    const closeButton = container.createEl('button', { text: t("Close", "Schließen") });
     closeButton.classList.add('fullwidth-button');
     closeButton.addEventListener('click', () => this.close());
   }

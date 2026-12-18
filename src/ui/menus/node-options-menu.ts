@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { TFile } from 'obsidian';
 import { FrontmatterStorage } from '../../storage/frontmatter-storage';
 import { applyMobileMenuPosition } from './menu-positioning';
@@ -106,12 +107,12 @@ export class NodeOptionsMenu {
 
   private buildContent() {
     // Header
-    this.container.createEl('h3', { text: 'Node options' });
+    this.container.createEl('h3', { text: t("Node options", "Knotenoptionen") });
 
     // Node Width Slider
     const slider = this.addSliderSetting(
-      'Node Width',
-      'Width of nodes in pixels',
+      t("Node Width", "Knotenbreite"),
+      t("Width of nodes in pixels", "Breite der Knoten in Pixeln"),
       100,
       600,
       10,
@@ -122,7 +123,7 @@ export class NodeOptionsMenu {
       }
     );
 
-    const reset = this.container.createEl('button', { type:'button', text:'Reset to default', cls:'fullwidth-button' });
+    const reset = this.container.createEl('button', { type:'button', text:t("Reset to default", "Auf Standardwert zurücksetzen"), cls:'fullwidth-button' });
     reset.onclick = () => {
       slider.value = String(this.view?.defaultWidth ?? classicNodeWidth);
       slider.dispatchEvent(new Event('input'));
@@ -130,7 +131,7 @@ export class NodeOptionsMenu {
     };
 
     // Close button
-    const closeBtn = this.container.createEl('button', { text: 'Close' });
+    const closeBtn = this.container.createEl('button', { text: t("Close", "Schließen") });
     closeBtn.classList.add('fullwidth-button');
     closeBtn.addEventListener('click', () => this.close());
   }
@@ -172,7 +173,7 @@ export class NodeOptionsMenu {
         try {
           await this.view.frontmatterStorage.updateNodeOptions(this.view.file, this.options);
         } catch (error) {
-          console.error('Failed to save node options to frontmatter:', error);
+          console.error(t("Failed to save node options to frontmatter:", "Knotenoptionen konnten nicht im Frontmatter gespeichert werden:"), error);
         }
       }
     };

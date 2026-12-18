@@ -1,3 +1,5 @@
+import { term } from './terms';
+import { t, localizedLabels } from '../../i18n';
 import { acceptsBranch } from './grouping';
 import { cardPorts, connectorOffset } from './card-ports';
 import { appendZoteroBadge } from '../../view/node-overlay-controls';
@@ -17,15 +19,15 @@ import type { WorkshopSnapshot } from './controller';
 import type { Kind } from './model';
 import { openInternalLink } from '../../utils/outline';
 
-export const kindLabels: Record<Kind, string> = {
-  statement: 'Aussage', argument: 'Argument', inference: 'Schluss', source: 'Quelle',
-  comment: 'Kommentar', criterion: 'Prüfkriterium', essay: 'Essay', category: 'Kategorie', note: 'Notiz',
-};
-const roles = { thesis: 'These', objection: 'Einwand', reply: 'Erwiderung' };
-const facets = { acceptance: 'Akzeptanz', strength: 'Schlussstärke', reliability: 'Zuverlässigkeit' };
+export const kindLabels: Record<Kind, string> = localizedLabels(() => ({
+  statement: t("Statement", "Aussage"), argument: 'Argument', inference: t("Inference", "Schluss"), source: t("Source", "Quelle"),
+  comment: t("Comment", "Kommentar"), criterion: t("Review criterion", "Prüfkriterium"), essay: 'Essay', category: t("Category", "Kategorie"), note: t("Note", "Notiz"),
+}));
+const roles = localizedLabels(() => ({ thesis: t("Thesis", "These"), objection: t("Objection", "Einwand"), reply: t("Reply", "Erwiderung") }));
+const facets = localizedLabels(() => ({ acceptance: t("Acceptance", "Akzeptanz"), strength: t("Inferential strength", "Schlussstärke"), reliability: t("Reliability", "Zuverlässigkeit") }));
 
 export function cardTitle(card: MapCard): string {
-  return card.definition?.label || card.markdown.split('\n')[0].trim() || (card.definition?.premises ? card.definition.premises.length + ' Prämissen' : card.definition ? kindLabels[card.definition.kind] : 'Fehlender Bezug');
+  return card.definition?.label || card.markdown.split('\n')[0].trim() || (card.definition?.premises ? card.definition.premises.length + t(" premises", " Prämissen") : card.definition ? kindLabels[card.definition.kind] : t("Missing reference", "Fehlender Bezug"));
 }
 
 export function iconButton(parent: HTMLElement, label: string, icon: string, action: (button: HTMLButtonElement) => void): HTMLButtonElement {
@@ -39,17 +41,17 @@ export function defaultHeading(card:MapCard,joint:boolean): string {
   const d = card.definition;
   const type = d && contentOf(d);
   return d?.structure ? structures[d.structure] : type ? contentLabel(type,d?.subtype)
-    : joint ? 'Argumentationskomplex' : d ? kindLabels[d.kind] : 'Fehlender Bezug';
+    : joint ? t("Argument complex", "Argumentationskomplex") : d ? kindLabels[d.kind] : t("Missing reference", "Fehlender Bezug");
 }
 
 export function cardDetails(card: MapCard, includeCaption = true): string {
   const d = card.definition;
-  if (!d) return 'Fehlender Bezug';
+  if (!d) return t("Missing reference", "Fehlender Bezug");
   const content = contentOf(d);
-  const kind = d.structure ? structures[d.structure] : content && d.content ? contentTypes[content] : d.stance ? ({ support: 'Grund', attack: 'Einwand', reply: 'Erwiderung' })[d.stance]
-    : d.kind === 'statement' && d.links?.[0]?.kind === 'support' ? 'Grund'
-    : d.kind === 'statement' && d.links?.[0]?.kind === 'undercut' ? 'Schlusskritik' : kindLabels[d.kind];
-  return [(includeCaption && d.caption) || (d.kind!=='argument' && d.subtype) || (d.role ? roles[d.role] : kind), d.sourceType && sourceLabel(d.sourceType), card.draft ? 'Freier Entwurf' : '',
+  const kind = d.structure ? structures[d.structure] : content && d.content ? contentTypes[content] : d.stance ? ({ support: t("Reason", "Grund"), attack: t("Objection", "Einwand"), reply: t("Reply", "Erwiderung") })[d.stance]
+    : d.kind === 'statement' && d.links?.[0]?.kind === 'support' ? t("Reason", "Grund")
+    : d.kind === 'statement' && d.links?.[0]?.kind === 'undercut' ? t("Undercutting objection", "Schlusskritik") : kindLabels[d.kind];
+  return [(includeCaption && d.caption) || (d.kind!=='argument' && d.subtype && term(d.subtype)) || (d.role ? roles[d.role] : kind), d.sourceType && sourceLabel(d.sourceType), card.draft ? t("Draft", "Freier Entwurf") : '',
     ...Object.entries(d.assessment ?? {}).map(([key, value]) => `${facets[key as keyof typeof facets]}: ${value}`)].filter(Boolean).join(' · ');
 }
 
@@ -79,7 +81,7 @@ export function updateBadge(badge: HTMLElement, snapshot: WorkshopSnapshot, enti
   badge.empty();
   badge.toggleClass('is-add-comment', !thread.length);
   if (!thread.length) {
-    badge.title = 'Kommentar hinzufügen';
+    badge.title = t("Add comment", "Kommentar hinzufügen");
     badge.setAttribute('aria-label',badge.title);
     delete badge.dataset.verdict;
     setIcon(badge,'message-square-plus');
@@ -87,8 +89,8 @@ export function updateBadge(badge: HTMLElement, snapshot: WorkshopSnapshot, enti
   }
   const rank = openPriority(thread);
   const open = thread.filter(c => !c.done).length;
-  const title = thread.length + (thread.length === 1 ? ' Kommentar' : ' Kommentare') +
-    (open ? ' · ' + open + ' offen · ' + priorityLabels[rank] : ' · alle erledigt');
+  const title = thread.length + (thread.length === 1 ? t(" comment", " Kommentar") : t(" comments", " Kommentare")) +
+    (open ? ' · ' + open + t(" open · ", " offen · ") + priorityLabels[rank] : t(" · all resolved", " · alle erledigt"));
   badge.title = title;
   badge.setAttribute('aria-label',title);
   badge.dataset.verdict = priority[rank] ?? '';
@@ -173,7 +175,7 @@ function renderCardBody(box:HTMLElement,app:App,file:TFile,component:Component,c
     if (d.summary) field(preview,'summary',d.summary);
     else renderWorkshopMarkdown(app,file,component,preview,card.markdown.slice(0,130));
     if (!actions) return;
-    const more = content.createEl('button', { cls:'eome-expand', text:d.structure ? 'Mitglieder anzeigen' : 'Volltext anzeigen' });
+    const more = content.createEl('button', { cls:'eome-expand', text:d.structure ? t("Show members", "Mitglieder anzeigen") : t("Show full text", "Volltext anzeigen") });
     if (actions) more.onclick = () => actions.expand(card.entity,id);
     return;
   }
@@ -191,10 +193,10 @@ function renderCardBody(box:HTMLElement,app:App,file:TFile,component:Component,c
   }
   else if (actions && card.definition && !joint) {
     body.addClass('is-argument-empty');
-    body.setText('Text eingeben …');
+    body.setText(t("Enter text…", "Text eingeben …"));
   }
   if (d?.citation) field(content.createDiv({ cls:'eome-citation' }),'citation',d.citation);
-  if (d?.inferences?.length) content.createDiv({ cls:'eome-arg-card-details', text:'Rekonstruktion · ' + d.inferences.join(', ') });
+  if (d?.inferences?.length) content.createDiv({ cls:'eome-arg-card-details', text:t("Reconstruction · ", "Rekonstruktion · ") + d.inferences.join(', ') });
 }
 
 export function renderWorkshopMap(host: HTMLElement, app: App, file: TFile, component: Component,
@@ -248,7 +250,7 @@ export function renderWorkshopMap(host: HTMLElement, app: App, file: TFile, comp
     if (d?.structure) box.dataset.structure = d.structure;
     if (joint) box.addClass('is-joint');
     if (premise) box.addClass('is-premise');
-    box.setCssStyles({ left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` });
+    box.setCssStyles({ left: `${x}px`, top: `${y}px`, width: `${width}px`, height: joint ? `${height}px` : 'auto' });
     elements.set(id, box);
     const header = box.createDiv({ cls: 'eome-arg-card-header' });
     const memberRole = snapshot.frames.roles.get(id);
@@ -291,8 +293,8 @@ export function renderWorkshopMap(host: HTMLElement, app: App, file: TFile, comp
       const container = definitions.get(snapshot.frames.owners.get(id) ?? '');
       const roles = container && frameRoles(container);
       if (roles?.length) {
-        const picker = header.createEl('select',{cls:'eome-role-picker',attr:{'aria-label':'Rolle im Komplex'}});
-        picker.createEl('option',{text:memberRole || 'Rolle …',value:''}).disabled = true;
+        const picker = header.createEl('select',{cls:'eome-role-picker',attr:{'aria-label':t("Role in complex", "Rolle im Komplex")}});
+        picker.createEl('option',{text:memberRole || t("Role…", "Rolle …"),value:''}).disabled = true;
         for (const {key,label} of roles) {
           const active = container?.memberRoles?.[key]?.includes(id);
           picker.createEl('option',{text:(active ? '− ' : '+ ') + label,value:key});
@@ -315,12 +317,12 @@ export function renderWorkshopMap(host: HTMLElement, app: App, file: TFile, comp
       }
       if (type || (d?.structure && d.structure !== 'visual') || d?.kind === 'inference') {
         const connector = box.createEl('button', { type:'button', cls:'eome-connect',
-          attr: { title:'Verbindung ziehen', 'aria-label':'Verbindung ziehen' } });
+          attr: { title:t("Drag to connect", "Verbindung ziehen"), 'aria-label':t("Drag to connect", "Verbindung ziehen") } });
         setIcon(connector, 'move-up-right');
         connector.onclick = () => actions.select(id);
       }
       if (d?.structure) {
-        const port = box.createDiv({ cls:'eome-member-port', attr:{title:'Mitglied aufnehmen'} });
+        const port = box.createDiv({ cls:'eome-member-port', attr:{title:t("Add member", "Mitglied aufnehmen")} });
         setIcon(port,'plus');
       }
       if (d) box.ondblclick = e => {
@@ -376,7 +378,7 @@ export function renderWorkshopMap(host: HTMLElement, app: App, file: TFile, comp
       surface.setCssStyles({ width: layout.width+'px', height: layout.height+'px' });
       for (const [id,n] of layout.cards) {
         const box = elements.get(id)!;
-        box.setCssStyles({ left:n.x+'px', top:n.y+'px', width:n.width+'px', height:n.height+'px' });
+        box.setCssStyles({ left:n.x+'px', top:n.y+'px', width:n.width+'px', height:layout.groups.has(id) ? n.height+'px' : 'auto' });
       }
       measureFrameText(layout,elements);
       surface.querySelector(':scope > svg')?.replaceWith(drawEdges());

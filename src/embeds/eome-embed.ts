@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import {
   Component,
   MarkdownPostProcessorContext,
@@ -220,7 +221,7 @@ export async function renderMindmapEomeEmbed(
   const fileName = getEmbedFileName(source);
 
   if (!fileName) {
-    renderError(el, 'mindmap-eome: put exactly one Markdown filename in the code block.');
+    renderError(el, t("mindmap-eome: put exactly one Markdown filename in the code block.", "Gib im Codeblock mindmap-eome genau eine Markdown-Datei an."));
     return;
   }
 
@@ -231,7 +232,7 @@ export async function renderMindmapEomeEmbed(
   }
 
   if (file.path===ctx.sourcePath || el.parentElement?.closest('.mindmap-eome-host')) {
-    renderError(el, 'Nested mindmaps are not supported.');
+    renderError(el, t("Nested mindmaps are not supported.", "Verschachtelte Mindmaps werden nicht unterstützt."));
     return;
   }
   const markdown = await plugin.app.vault.read(file);
@@ -258,7 +259,7 @@ export async function renderMindmapEomeEmbed(
   const canvas = wrapper.createDiv({ cls: 'mindmap-canvas mindmap-eome-canvas' });
   const openButton = wrapper.createEl('button', {
     cls: 'mindmap-eome-open-button',
-    attr: { 'aria-label': 'Open mindmap' },
+    attr: { 'aria-label': t("Open mindmap", "Mindmap öffnen") },
   });
   setIcon(openButton, 'external-link');
   openButton.addEventListener('click', (event) => {

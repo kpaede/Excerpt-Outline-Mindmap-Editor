@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { documentIdGenerator } from './card-ids';
 import { readWorkshop } from './codec';
 import type { WorkshopSnapshot } from './controller';
@@ -69,7 +70,7 @@ export function essayPlan(snapshot: WorkshopSnapshot) {
     tree?.push(row);
   }
   for (const [claim, ...children] of trees) {
-    const intro: EssaySection = { title: 'Einleitung', fields: [] };
+    const intro: EssaySection = { title: t("Introduction", "Einleitung"), fields: [] };
     sections.push(intro);
     add(intro, claim, 'introduction');
     const branches: { rank: number; attack: boolean; rows: OutlineRow[] }[] = [];
@@ -94,7 +95,7 @@ export function essayPlan(snapshot: WorkshopSnapshot) {
         for (const row of rows) if (!top.has(row)) add(section, row);
       } else for (const row of rows) add(section, row);
     });
-    const closing: EssaySection = { title: 'Schluss', fields: [] };
+    const closing: EssaySection = { title: t("Conclusion", "Schluss"), fields: [] };
     sections.push(closing);
     add(closing, claim, 'conclusion');
   }
@@ -112,13 +113,13 @@ export function writeParagraph(source: string, field: EssayField, text: string):
   const doc = readWorkshop(source);
   const target = field.row.card.entity;
   const previous = field.paragraph;
-  if (!doc.definitions.has(target)) throw new Error('Die zugehörige Karte fehlt.');
+  if (!doc.definitions.has(target)) throw new Error(t("The associated card is missing.", "Die zugehörige Karte fehlt."));
   if (previous) {
     const id = previous.properties.entity;
     const current = doc.definitions.get(id);
     if (!current || current.properties.definition?.kind !== 'essay' || current.markdown !== previous.markdown ||
         !current.properties.definition.links?.some(link => link.kind === 'essay-for' && link.target === target)) {
-      throw new Error('Der Absatz wurde zwischenzeitlich geändert.');
+      throw new Error(t("The paragraph has changed since you opened it.", "Der Absatz wurde zwischenzeitlich geändert."));
     }
     if (!text.trim() && !current.node.children.length && current.properties.definition.links.length === 1 &&
         !current.properties.definition.comments?.length && !current.properties.outlineExtensions && !current.properties.definition.label) {

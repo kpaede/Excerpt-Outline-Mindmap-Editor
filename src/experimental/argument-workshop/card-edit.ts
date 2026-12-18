@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import {insertOnLine,type InsertDrop} from './insert-on-line';
 import { insertContent, type LandscapeCard } from './landscape';
 import { DocumentConflictError } from '../../storage/document-writer';
@@ -54,7 +55,7 @@ export async function beginCard(controller: WorkshopController, request: NewCard
   const nextId = entityIdGenerator(base);
   if ('item' in request) {
     const { item, at, point } = request;
-    if (item.kind === 'comment') throw new Error('Kommentare gehören zur ausgewählten Karte.');
+    if (item.kind === 'comment') throw new Error(t("Comments belong to the selected card.", "Kommentare gehören zur ausgewählten Karte."));
     id = nextId(word(item.label), 'karte');
     next = insertQuickCard(next, item, '', { entity: id, placement: id, link: nextId('bezug-' + id, 'bezug') }, at, point);
   } else {
@@ -62,7 +63,7 @@ export async function beginCard(controller: WorkshopController, request: NewCard
     const { premises, conclusion } = request;
     if (!premises.length || premises.includes(conclusion) || [...premises, conclusion].some(entity =>
       base.document.definitions.get(entity)?.properties.definition?.kind !== 'statement')) {
-      throw new Error('Wähle mindestens eine Prämisse und eine andere Aussage als Konklusion.');
+      throw new Error(t("Select at least one premise and a different statement as the conclusion.", "Wähle mindestens eine Prämisse und eine andere Aussage als Konklusion."));
     }
     next = appendCard(next, '', { placement: id, entity: id, definition: { kind: 'inference', label: '', premises, conclusion } });
     next = assignDrafts(next, [...premises, conclusion]);

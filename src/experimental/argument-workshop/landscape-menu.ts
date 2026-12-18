@@ -1,3 +1,5 @@
+import { term } from './terms';
+import { t } from '../../i18n';
 import { linePatterns, lineWeights, patternOf, lineStyle, type LinePattern, type LineWeight } from './line-style';
 import { showWorkshopMenu } from './workshop-actions';
 import { chooseCardType, familyButton, variantArrow, Variants } from './type-menu';
@@ -14,7 +16,7 @@ import { contentKeys, contentOf, contentTypes, familyKeys, gloss, type Family, t
   type Direction, type Relation, structures } from './vocabulary';
 
 function run(target: DialogTarget, transform: (s: string) => string, at?: string) {
-  void target.save(transform, at).catch((e: unknown) => new Notice(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.'));
+  void target.save(transform, at).catch((e: unknown) => new Notice(e instanceof Error ? e.message : t("Save failed.", "Speichern fehlgeschlagen.")));
 }
 
 export function cardActions(menu: Menu, target: DialogTarget, occurrence: Card, card: Card) {
@@ -24,17 +26,17 @@ export function cardActions(menu: Menu, target: DialogTarget, occurrence: Card, 
   const doc = target.snapshot.document;
   const add = (title: string, icon: string, action: () => void) => menu.addItem(i => i.setTitle(title).setIcon(icon).onClick(action));
   const content = contentOf(d);
-  if (d.structure || (content && (d.summary || d.collapsed || card.markdown.length>130))) add(d.collapsed ? 'Entfalten' : 'Zusammenfassen', d.collapsed ? 'expand' : 'shrink',
+  if (d.structure || (content && (d.summary || d.collapsed || card.markdown.length>130))) add(d.collapsed ? t("Expand", "Entfalten") : t("Collapse", "Zusammenfassen"), d.collapsed ? 'expand' : 'shrink',
     () => run(target, s => reviseDefinition(s, entity, { collapsed: d.collapsed ? undefined : true }), at));
   const container = target.snapshot.frames.owners.get(at);
   if (!container && !d.structure) return;
   const parent = treeKinds(doc).parents.get(occurrence.node.line);
-  if (container && !parent?.properties.definition?.structure) add('Aus Gruppe nehmen','log-out',
+  if (container && !parent?.properties.definition?.structure) add(t("Remove from group", "Aus Gruppe nehmen"),'log-out',
     () => run(target, s => assignMember(s,at),at));
-  if (parent?.properties.definition?.structure) add('Aus Gruppe nehmen', 'log-out',
+  if (parent?.properties.definition?.structure) add(t("Remove from group", "Aus Gruppe nehmen"), 'log-out',
     () => run(target, s => moveCard(s, at, parent.properties.placement, false), at));
-  if (d.structure) add('Komplex auflösen', 'ungroup', () => run(target, s => {
-    if (target.snapshot.relations.some(r => r.process === entity)) throw new Error('Trenne zuerst den Entwicklungsprozess von der Beziehung.');
+  if (d.structure) add(t("Dissolve complex", "Komplex auflösen"), 'ungroup', () => run(target, s => {
+    if (target.snapshot.relations.some(r => r.process === entity)) throw new Error(t("Detach the developmental process from the relation first.", "Trenne zuerst den Entwicklungsprozess von der Beziehung."));
     const referenced = target.snapshot.relations.some(r=>r.target===entity || r.participants.includes(entity)) ||
       target.snapshot.graph.edges.some(r=>r.target===entity) || doc.cards.some(c=>c!==card && c.properties.entity===entity);
     if (!referenced && !card.markdown && !d.caption && !d.label && !d.comments?.length && !d.relations?.length &&
@@ -64,8 +66,8 @@ export function showCardType(target:DialogTarget, at:string, anchor:HTMLElement,
       for (const key of contentKeys) {
         const current=key===content && key!=='argument' ? d.subtype : undefined;
         const pick=variants.get(key,current);
-        const fragment=anchor.ownerDocument.createDocumentFragment();
-        const label=fragment.createDiv({cls:'eome-variant-label',text:pick || contentTypes[key]});
+        const fragment=createFragment();
+        const label=fragment.createDiv({cls:'eome-variant-label',text:pick ? term(pick) : contentTypes[key]});
         const apply=(value?:string)=>{
           if (remember) remember(key,value);
           else if (key!==content || value!==current) run(target,s=>changeContent(s,entity,key,value),at);
@@ -85,7 +87,7 @@ export function showCardType(target:DialogTarget, at:string, anchor:HTMLElement,
           if (d.structure!==key) run(target,s=>changeComplex(s,entity,key),at);
         }));
     }
-    menu.addItem(i=>i.setTitle('Bezeichnung bearbeiten').setIcon('pencil').onClick(rename));
+    menu.addItem(i=>i.setTitle(t("Edit label", "Bezeichnung bearbeiten")).setIcon('pencil').onClick(rename));
   });
 }
 
@@ -95,7 +97,7 @@ function editRelation(target: DialogTarget, r: Relation, shortcuts:RelationShort
   const dialog = new WorkshopDialog({...target,save:async (transform,placement)=>{
     await target.save(transform,placement);
     if (family!==r.family || subtype!==r.subtype) shortcuts.rememberRelation(family,subtype);
-  }}, 'Beziehung bearbeiten');
+  }}, t("Edit relation", "Beziehung bearbeiten"));
   const grid = dialog.contentEl.createDiv({cls:'eome-tool-grid'});
   dialog.contentEl.prepend(grid);
   const local = new Variants();
@@ -116,14 +118,14 @@ function editRelation(target: DialogTarget, r: Relation, shortcuts:RelationShort
     });
   }
   refresh();
-  const direction = dialog.choice('Richtung', [['forward', 'Zum Ziel →'], ['backward', 'Vom Ziel ←'],
-    ['both', 'Wechselseitig ↔'], ['symmetric', 'Ohne Pfeil —']], r.direction);
-  const explanation = dialog.text('Erläuterung', r.explanation ?? '');
-  const pattern = dialog.choice('Linienart', Object.entries(linePatterns), patternOf(r));
-  const weight = dialog.choice('Linienstärke', Object.entries(lineWeights), r.weight ?? 'medium');
-  dialog.action('Übernehmen', s => reviseRelation(s, r.id, old => {
+  const direction = dialog.choice(t("Direction", "Richtung"), [['forward', t("To target →", "Zum Ziel →")], ['backward', t("From target ←", "Vom Ziel ←")],
+    ['both', t("Bidirectional ↔", "Wechselseitig ↔")], ['symmetric', t("No arrow —", "Ohne Pfeil —")]], r.direction);
+  const explanation = dialog.text(t("Explanation", "Erläuterung"), r.explanation ?? '');
+  const pattern = dialog.choice(t("Line pattern", "Linienart"), Object.entries(linePatterns), patternOf(r));
+  const weight = dialog.choice(t("Line weight", "Linienstärke"), Object.entries(lineWeights), r.weight ?? 'medium');
+  dialog.action(t("Apply", "Übernehmen"), s => reviseRelation(s, r.id, old => {
     const dir = direction() as Direction;
-    if (r.process && family !== 'development') throw new Error('Löse zuerst den Entwicklungsprozess.');
+    if (r.process && family !== 'development') throw new Error(t("Detach the developmental process first.", "Löse zuerst den Entwicklungsprozess."));
     return { ...old, family, subtype, direction: dir, explanation: explanation().trim() || undefined, ...lineStyle(pattern() as LinePattern,weight() as LineWeight) };
   }));
   dialog.open();
@@ -136,15 +138,15 @@ export function showRelation(target: DialogTarget, id: string, x: number, y: num
   const doc = target.snapshot.document;
   const add = (title: string, action: () => void) => menu.addItem(i => i.setTitle(title).onClick(action));
   const change = (fn: (value: Relation) => Relation | undefined) => run(target, s => reviseRelation(s, id, fn));
-  add(gloss(r) + ' bearbeiten …', () => editRelation(target, r, shortcuts));
-  if (r.direction === 'forward' || r.direction === 'backward') add('Richtung umkehren', () => change(old =>
+  add(gloss(r) + t(" · Edit…", " bearbeiten …"), () => editRelation(target, r, shortcuts));
+  if (r.direction === 'forward' || r.direction === 'backward') add(t("Reverse direction", "Richtung umkehren"), () => change(old =>
     ({ ...old, direction: old.direction === 'forward' ? 'backward' : 'forward' })));
   if (r.family === 'development') {
     const process = r.process && doc.definitions.get(r.process);
     if (process) {
-      add('Zum Entwicklungsprozess', () => focus(process.properties.placement));
-      add('Prozess abtrennen', () => change(old => ({ ...old, process: undefined })));
-    } else add('Entwicklungsprozess anlegen', () => {
+      add(t("Go to developmental process", "Zum Entwicklungsprozess"), () => focus(process.properties.placement));
+      add(t("Detach process", "Prozess abtrennen"), () => change(old => ({ ...old, process: undefined })));
+    } else add(t("Create developmental process", "Entwicklungsprozess anlegen"), () => {
       const key = documentIdGenerator(doc)('process', 'group');
       run(target, s => reviseRelation(appendCard(s, '', { placement: key, entity: key,
         definition: { kind: 'category', structure: 'development', label: '' } }), id, old => ({ ...old, process: key })), key);
@@ -152,11 +154,11 @@ export function showRelation(target: DialogTarget, id: string, x: number, y: num
   }
   if (r.participants.length) {
     menu.addSeparator();
-    for (const member of [r.source,...r.participants]) add('Herausnehmen · ' + (doc.definitions.get(member)?.markdown || member).slice(0,40),
+    for (const member of [r.source,...r.participants]) add(t("Remove · ", "Herausnehmen · ") + (doc.definitions.get(member)?.markdown || member).slice(0,40),
       () => run(target, source => leaveRelation(source,id,member)));
-    add('In einzelne Beziehungen aufteilen', () => run(target, s => splitRelation(s, id)));
+    add(t("Split into individual relations", "In einzelne Beziehungen aufteilen"), () => run(target, s => splitRelation(s, id)));
   }
   menu.addSeparator();
-  add('Verbindung lösen', () => run(target,s=>deleteCards(s,new Set(),id)));
+  add(t("Disconnect", "Verbindung lösen"), () => run(target,s=>deleteCards(s,new Set(),id)));
   menu.showAtPosition({ x, y }, owner);
 }

@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { Component, htmlToMarkdown } from 'obsidian';
 import { multilinePasteLines } from '../../domain/mindmap-file';
 import { encodeNodeContent } from '../../domain/outline-format';
@@ -14,7 +15,7 @@ import { workshopSettings } from './workshop-layout-preference';
 
 function excerptNodes(text:string) {
   const clean=text.replace(/\r\n?/g,'\n').replace(/\n+$/,'');
-  if (!clean.trim()) throw new Error('Die Zwischenablage enthält keinen Text.');
+  if (!clean.trim()) throw new Error(t("No text on the clipboard.", "Die Zwischenablage enthält keinen Text."));
   const header = '---\neome-outline-format: 2\n---\n';
   try {
     return parseOutline(header+multilinePasteLines(clean,'').join('\n'));
@@ -27,7 +28,7 @@ function excerptNodes(text:string) {
 export function pasteExcerpt(source:string,placement:string,text:string) {
   const doc = readWorkshop(source);
   const target=doc.cards.find(c=>c.properties.placement===placement);
-  if (!target) throw new Error('Die Zielkarte fehlt.');
+  if (!target) throw new Error(t("The target card is missing.", "Die Zielkarte fehlt."));
   const {keyboard}=workshopSettings(source);
   const ids=documentIdGenerator(doc);
   const added:string[]=[];

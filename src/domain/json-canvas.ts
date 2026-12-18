@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { OutlineNode } from '../utils/outline';
 
 export type CanvasSide = 'top' | 'right' | 'bottom' | 'left';
@@ -60,11 +61,11 @@ function createUniqueId(usedIds: Set<string>, idFactory: () => string): string {
     }
   }
 
-  throw new Error('Could not generate a unique JSON Canvas id.');
+  throw new Error(t("Could not generate a unique JSON Canvas id.", "Keine eindeutige JSON-Canvas-Kennung verfügbar."));
 }
 
 function canvasTextForNode(node: OutlineNode): string {
-  const text = node.format === 2 ? node.text : node.text.trim() || 'Untitled';
+  const text = node.format === 2 ? node.text : node.text.trim() || t("Untitled", "Unbenannt");
   if (node.checkbox === 'checked') return `- [x] ${text}`;
   if (node.checkbox === 'unchecked') return `- [ ] ${text}`;
   return text;
@@ -170,18 +171,18 @@ export function outlineToJsonCanvas(
 export function validateJsonCanvas(canvas: JsonCanvas): void {
   const ids = new Set<string>();
   canvas.nodes.forEach((node) => {
-    if (ids.has(node.id)) throw new Error(`Duplicate JSON Canvas id: ${node.id}`);
+    if (ids.has(node.id)) throw new Error(t('Duplicate JSON Canvas id: ', 'Doppelte JSON-Canvas-Kennung: ') + `${node.id}`);
     ids.add(node.id);
   });
 
   canvas.edges.forEach((edge) => {
-    if (ids.has(edge.id)) throw new Error(`Duplicate JSON Canvas id: ${edge.id}`);
+    if (ids.has(edge.id)) throw new Error(t('Duplicate JSON Canvas id: ', 'Doppelte JSON-Canvas-Kennung: ') + `${edge.id}`);
     ids.add(edge.id);
     if (!canvas.nodes.some((node) => node.id === edge.fromNode)) {
-      throw new Error(`JSON Canvas edge references missing fromNode: ${edge.fromNode}`);
+      throw new Error(t('JSON Canvas edge references missing fromNode: ', 'JSON-Canvas-Verbindung ohne Ausgangsknoten: ') + `${edge.fromNode}`);
     }
     if (!canvas.nodes.some((node) => node.id === edge.toNode)) {
-      throw new Error(`JSON Canvas edge references missing toNode: ${edge.toNode}`);
+      throw new Error(t('JSON Canvas edge references missing toNode: ', 'JSON-Canvas-Verbindung ohne Zielknoten: ') + `${edge.toNode}`);
     }
   });
 }

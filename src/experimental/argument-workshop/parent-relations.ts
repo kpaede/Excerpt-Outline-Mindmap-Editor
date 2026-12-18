@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { relationshipIndex } from './relationship-index';
 import { encodeNodeContent } from '../../domain/outline-format';
 import { documentIdGenerator } from './card-ids';
@@ -88,7 +89,7 @@ export function reparentRelations(source:string, before:WorkshopDocument, roots:
     const {entity,definition} = card.properties;
     if (relations.get(entity)!.some(r=>r.onRelation && removed.has(r.target)) ||
         links.get(entity)!.some(l=>removed.has(l.target))) {
-      throw new Error('Andere Karten beziehen sich auf die Elternbeziehung. Wähle eine neue Elternkarte.');
+      throw new Error(t("Other cards refer to the parent relation. Select another parent.", "Andere Karten beziehen sich auf die Elternbeziehung. Wähle eine neue Elternkarte."));
     }
     if (!changed.has(entity)) continue;
     const updated = {...definition!,relations:relations.get(entity),links:links.get(entity)};

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Notice } from 'obsidian';
 import { isMoveTargetInsideSourceSubtree } from '../domain/mindmap-file';
 import { startNodeEditing } from '../editor/node-editing';
@@ -91,7 +92,7 @@ const MODE_CLASSES = [
 ] as const;
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Unknown error';
+  return error instanceof Error ? error.message : t("Unknown error", "Unbekannter Fehler");
 }
 
 /**
@@ -718,8 +719,8 @@ export class MindmapGestureCoordinator {
         intent.kind === 'sibling' ? intent.siblingInsertPosition : 'after'
       );
     } catch (error) {
-      console.error('Direct-input move subtree failed:', error);
-      new Notice('Move failed: ' + errorMessage(error));
+      console.error(t("Direct-input move subtree failed:", "Verschieben des Zweigs fehlgeschlagen:"), error);
+      new Notice(t("Move failed: ", "Verschieben fehlgeschlagen: ") + errorMessage(error));
     }
   }
 

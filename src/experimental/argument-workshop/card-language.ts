@@ -1,3 +1,4 @@
+import { language as interfaceLanguage } from '../../i18n';
 import { sourceNames } from './source-types';
 import { parseNoteProperties } from '../../integration/note-view-preference';
 
@@ -13,7 +14,7 @@ const labels = new Map(Object.entries({
 export function isEnglish(source: string): boolean {
   const properties = parseNoteProperties(source);
   const language = properties?.['eome-language'] ?? properties?.lang ?? properties?.language;
-  return typeof language === 'string' && /^en(?:$|[-_])/i.test(language);
+  return typeof language === 'string' ? /^en(?:$|[-_])/i.test(language) : interfaceLanguage()==='en';
 }
 
 export function generatedWords(source: string): (label: string) => string {

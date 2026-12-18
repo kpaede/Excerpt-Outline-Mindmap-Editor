@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { App, TFile } from 'obsidian';
 import { createEmbeddableMarkdownEditor, type EmbeddableMarkdownEditor } from '../../editor/embeddable-markdown-editor';
 import { useSingleLineEditor } from '../../editor/editing-mode';
@@ -21,12 +22,12 @@ export function showRetainedText(file: TFile, host: HTMLElement): void {
   if (!drafts?.length) return;
   const details = host.createEl('details', { cls: 'eome-arg-retained' });
   details.open = true;
-  details.createEl('summary', { text: 'Ungespeicherte Kartentexte' });
+  details.createEl('summary', { text: t("Unsaved card text", "Ungespeicherte Kartentexte") });
   for (const draft of drafts) {
     const row = details.createDiv();
     row.createEl('strong', { text: draft.entity });
     row.createEl('textarea', { attr: { readonly: '', 'aria-label': draft.entity } }).value = draft.text;
-    row.createEl('button', { text: 'Entwurf verwerfen' }).onclick = () => {
+    row.createEl('button', { text: t("Discard draft", "Entwurf verwerfen") }).onclick = () => {
       drafts.splice(drafts.indexOf(draft), 1);
       row.remove();
       if (!drafts.length) details.remove();
@@ -50,12 +51,12 @@ export class InlineCardEditor {
     box.addClass('is-argument-editing');
     this.host = box.createDiv({ cls: 'eome-arg-inline-input' });
     this.tools = box.createDiv({ cls: 'eome-arg-edit-tools' });
-    const cancel = iconButton(this.tools, 'Abbrechen (Esc)', 'x', () => void this.finish(false, true));
-    const accept = iconButton(this.tools, 'Speichern (Enter)', 'check', () => void this.finish(true, true));
+    const cancel = iconButton(this.tools, t("Cancel (Esc)", "Abbrechen (Esc)"), 'x', () => void this.finish(false, true));
+    const accept = iconButton(this.tools, t("Save (Enter)", "Speichern (Enter)"), 'check', () => void this.finish(true, true));
     for (const button of [cancel, accept]) button.onmousedown = event => event.preventDefault();
     try {
       this.editor = createEmbeddableMarkdownEditor(app, this.host, {
-        file: controller.file, value, placeholder: 'Text eingeben …',
+        file: controller.file, value, placeholder: t("Enter text…", "Text eingeben …"),
         cursorLocation: { anchor: value.length, head: value.length },
         onChange: update => {
           if (update.docChanged) hooks.change(update.state.doc.toString());
@@ -86,7 +87,7 @@ export class InlineCardEditor {
       this.editor?.destroy();
       this.editor = undefined;
       this.host.empty();
-      const input = this.host.createEl('textarea', { attr: { 'aria-label': 'Kartentext' } });
+      const input = this.host.createEl('textarea', { attr: { 'aria-label': t("Card text", "Kartentext") } });
       this.fallback = input;
       input.value = value;
       input.onblur = () => this.blur();

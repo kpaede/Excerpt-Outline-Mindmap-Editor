@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { setIcon } from 'obsidian';
 import type { OutlineNode } from '../utils/outline';
 import type { MindmapView } from './mindmap-view';
@@ -32,8 +33,8 @@ export function appendCheckboxToggle(box: HTMLElement, node: OutlineNode, view: 
   const checkboxToggle = box.createEl('button');
   checkboxToggle.type = 'button';
   checkboxToggle.className = 'checkbox-toggle';
-  checkboxToggle.setAttribute('aria-label', node.checkbox === 'checked' ? 'Uncheck task' : 'Toggle checkbox');
-  checkboxToggle.setAttribute('title', node.checkbox === 'checked' ? 'Uncheck task' : 'Toggle checkbox');
+  checkboxToggle.setAttribute('aria-label', node.checkbox === 'checked' ? t("Uncheck task", "Aufgabe wieder öffnen") : t("Toggle checkbox", "Kontrollkästchen umschalten"));
+  checkboxToggle.setAttribute('title', node.checkbox === 'checked' ? t("Uncheck task", "Aufgabe wieder öffnen") : t("Toggle checkbox", "Kontrollkästchen umschalten"));
   setIcon(checkboxToggle, node.checkbox === 'checked' ? 'square-check-big' : 'square');
 
   const toggleCheckbox = async () => {
@@ -65,8 +66,8 @@ export function appendZoteroBadge(box: HTMLElement, node: Pick<OutlineNode,'text
   const zoteroBadge = box.createEl('button');
   zoteroBadge.className = 'mindmap-zotero-badge';
   zoteroBadge.setAttribute('type', 'button');
-  zoteroBadge.setAttribute('aria-label', 'Open Zotero source');
-  zoteroBadge.setAttribute('title', 'Open Zotero source');
+  zoteroBadge.setAttribute('aria-label', t("Open Zotero source", "Zotero-Quelle öffnen"));
+  zoteroBadge.setAttribute('title', t("Open Zotero source", "Zotero-Quelle öffnen"));
   const badgeSvg = zoteroBadge.createSvg('svg', {
     attr: { width: '16', height: '16', viewBox: '0 0 16 16', 'aria-hidden': 'true' },
   });
@@ -92,8 +93,8 @@ export function appendNodeControls(box: HTMLElement, node: OutlineNode, view: Mi
   deleteButton.type = 'button';
   deleteButton.textContent = '×';
   deleteButton.className = 'mindmap-node-delete';
-  deleteButton.setAttribute('aria-label', 'Delete node');
-  deleteButton.setAttribute('title', 'Delete node');
+  deleteButton.setAttribute('aria-label', t("Delete node", "Knoten löschen"));
+  deleteButton.setAttribute('title', t("Delete node", "Knoten löschen"));
 
   const createControlButton = (icon: string, label: string, action: () => void) => {
     const button = controls.createEl('button');
@@ -113,10 +114,10 @@ export function appendNodeControls(box: HTMLElement, node: OutlineNode, view: Mi
 
   // createControlButton already appends to `controls`; appending the return
   // values again would add each button twice.
-  createControlButton('plus', 'Add child', () => {
+  createControlButton('plus', t("Add child", "Unterknoten hinzufügen"), () => {
     void view.executeAddChildCommand(node);
   });
-  createControlButton('git-pull-request-create', 'Add sibling', () => {
+  createControlButton('git-pull-request-create', t("Add sibling", "Knoten auf gleicher Ebene hinzufügen"), () => {
     void view.executeAddSiblingCommand(node);
   });
 

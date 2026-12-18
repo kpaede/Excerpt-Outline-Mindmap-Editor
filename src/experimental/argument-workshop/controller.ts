@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { relationshipIndex } from './relationship-index';
 import { frameMembers } from './frame-members';
 import { connections } from './landscape';
@@ -21,7 +22,7 @@ export function workshopSnapshot(source: string) {
     const missing = r.participants.filter(p => !document.definitions.has(p));
     if (!(r.onRelation ? ids.has(r.target) : document.definitions.has(r.target))) missing.push(r.target);
     if (r.process && !document.definitions.has(r.process)) missing.push(r.process);
-    for (const id of missing) graph.diagnostics.push({ entity: r.source, message: 'Fehlender Bezug · ' + id });
+    for (const id of missing) graph.diagnostics.push({ entity: r.source, message: t("Missing reference · ", "Fehlender Bezug · ") + id });
   }
   return { source, document, frames, threads, graph, relations, bindings:relationshipIndex(document), settings: workshopSettings(document.source) };
 }
@@ -76,9 +77,9 @@ export class WorkshopController {
       const after = transform(input);
       if (input === after) return false;
       const next = workshopSnapshot(after);
-      if (!settings && next.document.source !== after) throw new Error('Das Ergebnis ist keine vollständige Argumentations-Outline.');
+      if (!settings && next.document.source !== after) throw new Error(t("The result is not a complete argument outline.", "Das Ergebnis ist keine vollständige Argumentations-Outline."));
       if (!settings && needsOutlinePreview(current) && !(await this.confirm?.(before, after))) {
-        throw new Error('Die Datei bleibt unverändert.');
+        throw new Error(t("The file remains unchanged.", "Die Datei bleibt unverändert."));
       }
       await commitDocument(this.app, this.file, before, after);
       this.snapshot = next;

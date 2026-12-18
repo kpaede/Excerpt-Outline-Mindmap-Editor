@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { sourceNames } from './source-types';
 import { parseOutline, flattenOutline } from '../../utils/outline';
 import { encodeNodeContent, frontmatterEnd, outlineVersion } from '../../domain/outline-format';
@@ -25,17 +26,17 @@ function findMarker(lines: string[], expected: string) {
 }
 
 function changeFormat(source: string, from: string, to: string): string {
-  if (source.includes('\r\n') && /(^|[^\r])\n/.test(source)) throw new Error('Mixed line endings; source retained.');
+  if (source.includes('\r\n') && /(^|[^\r])\n/.test(source)) throw new Error(t("Mixed line endings; source retained.", "Uneinheitliche Zeilenumbrüche. Das Original bleibt erhalten."));
   const lines = source.split(/\r?\n/);
   const marker = findMarker(lines, from);
-  if (!marker) throw new Error('Erwartet eine Werkstattnotiz mit eindeutiger Formatangabe.');
+  if (!marker) throw new Error(t("Expected a workshop note with an unambiguous format declaration.", "Erwartet eine Werkstattnotiz mit eindeutiger Formatangabe."));
   const [, prefix, quote, , suffix] = marker.match;
   lines[marker.index] = prefix + quote + to + quote + suffix;
   return lines.join(source.includes('\r\n') ? '\r\n' : '\n');
 }
 
 export function readWorkshop(source: string): WorkshopDocument {
-  if (/\r\n/.test(source) && /(^|[^\r])\n/.test(source)) throw new Error('Mixed line endings; source retained.');
+  if (/\r\n/.test(source) && /(^|[^\r])\n/.test(source)) throw new Error(t("Mixed line endings; source retained.", "Uneinheitliche Zeilenumbrüche. Das Original bleibt erhalten."));
   const lines = source.split(/\r?\n/);
   const end = frontmatterEnd(lines);
   const hasFormatProperty = lines.slice(1, end - 1).some(line => formatProperty.test(line));
@@ -43,7 +44,7 @@ export function readWorkshop(source: string): WorkshopDocument {
   const workingSource = implicitFormat
     ? [lines[0], 'eome-outline-format: 2', ...lines.slice(1)].join(source.includes('\r\n') ? '\r\n' : '\n')
     : findMarker(lines, WORKSHOP_FORMAT) ? changeFormat(source, WORKSHOP_FORMAT, '2') : source;
-  if (outlineVersion(workingSource) !== 2) throw new Error('Fehlende EOME-Formatangabe.');
+  if (outlineVersion(workingSource) !== 2) throw new Error(t("Missing EOME format declaration.", "Fehlende EOME-Formatangabe."));
   const roots = parseOutline(workingSource);
   const cards: Card[] = [];
   const definitions = new Map<string, Card>();
@@ -54,29 +55,29 @@ export function readWorkshop(source: string): WorkshopDocument {
     try { decoded = decodeArgumentCard(node.text); }
     catch (error) {
       const line = node.line + 1 - Number(implicitFormat);
-      throw new Error(`Zeile ${line} · ${error instanceof Error ? error.message : 'Ungültige Karte.'}`);
+      throw new Error(t('Line ', 'Zeile ') + `${line} · ${error instanceof Error ? error.message : t("Invalid card.", "Ungültige Karte.")}`);
     }
     const { markdown, properties } = decoded;
-    if (placements.has(properties.placement)) throw new Error(`Doppeltes Kartenvorkommen: ${properties.placement}`);
+    if (placements.has(properties.placement)) throw new Error(t('Duplicate card placement: ', 'Doppeltes Kartenvorkommen: ') + `${properties.placement}`);
     placements.add(properties.placement);
-    if (!properties.definition && node.checkbox !== 'none') throw new Error('Der Prüfstatus gehört zur Definition der Karte.');
+    if (!properties.definition && node.checkbox !== 'none') throw new Error(t("Review status belongs to the card definition.", "Der Prüfstatus gehört zur Definition der Karte."));
     const card = { node, markdown, properties };
     cards.push(card);
     if (properties.definition) {
-      if (definitions.has(properties.entity)) throw new Error(`Doppelte Kartendefinition: ${properties.entity}`);
+      if (definitions.has(properties.entity)) throw new Error(t('Duplicate card definition: ', 'Doppelte Kartendefinition: ') + `${properties.entity}`);
       definitions.set(properties.entity, card);
       for (const comment of properties.definition.comments ?? []) {
         if (!comment.id) continue;
-        if (relationIds.has(comment.id)) throw new Error('Doppelte Kennung · ' + comment.id);
+        if (relationIds.has(comment.id)) throw new Error(t("Duplicate ID · ", "Doppelte Kennung · ") + comment.id);
         relationIds.add(comment.id);
       }
       for (const link of [...properties.definition.links ?? [], ...properties.definition.relations ?? []]) {
-        if (relationIds.has(link.id)) throw new Error(`Doppelte Beziehungskennung: ${link.id}`);
+        if (relationIds.has(link.id)) throw new Error(t('Duplicate relation ID: ', 'Doppelte Beziehungskennung: ') + `${link.id}`);
         relationIds.add(link.id);
       }
     }
   }
-  if ([...relationIds].some(id => definitions.has(id))) throw new Error('Eine Beziehungskennung entspricht einer Kartenkennung.');
+  if ([...relationIds].some(id => definitions.has(id))) throw new Error(t("A relation ID matches a card ID.", "Eine Beziehungskennung entspricht einer Kartenkennung."));
   return { source, workingSource, implicitFormat, roots, cards, definitions };
 }
 

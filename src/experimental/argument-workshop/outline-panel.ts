@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { Notice } from 'obsidian';
 import { cardDetails, iconButton } from './map-render';
 import { outlineText, type OutlineOptions, type OutlineRow } from './outline-rows';
@@ -10,18 +11,18 @@ export function applyOutlineOptions(panel: HTMLElement, options: OutlineOptions)
 }
 
 export function buildOutlineCopy(host: HTMLElement, getRows: () => OutlineRow[], getOptions: () => OutlineOptions): HTMLButtonElement {
-  return iconButton(host, 'Outline kopieren', 'copy', () => {
+  return iconButton(host, t("Copy outline", "Outline kopieren"), 'copy', () => {
     const rows = getRows();
     if (!rows.length) return;
     void host.win.navigator.clipboard.writeText(outlineText(rows, getOptions())).then(
-      () => new Notice('Outline kopiert.'),
-      () => new Notice('Kopieren fehlgeschlagen.'),
+      () => new Notice(t("Outline copied.", "Outline kopiert.")),
+      () => new Notice(t("Copy failed.", "Kopieren fehlgeschlagen.")),
     );
   });
 }
 
 export function renderOutline(host: HTMLElement, rows: OutlineRow[], actions?: PanelActions, render = (el:HTMLElement,text:string) => el.setText(text)): void {
-  if (!rows.length) host.createEl('p', { text: 'Noch keine Karten in der Outline.' });
+  if (!rows.length) host.createEl('p', { text: t("No cards in the outline yet.", "Noch keine Karten in der Outline.") });
   for (const { card, depth, number, role, title, relation, family, other } of rows) {
     const row = host.createDiv({ cls: 'eome-arg-outline-row' });
     row.setCssProps({ '--eome-arg-indent': Math.min(depth, 6) * 11 + 'px' });

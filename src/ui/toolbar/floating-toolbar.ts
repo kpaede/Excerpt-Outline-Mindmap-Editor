@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { setIcon } from 'obsidian';
 
 interface ToolbarActions {
@@ -30,7 +31,7 @@ export class FloatingToolbar {
     menuIcon.createSpan();
     menuIcon.createSpan();
     menuIcon.createSpan();
-    toggleBtn.setAttribute('aria-label', 'Toggle toolbar');
+    toggleBtn.setAttribute('aria-label', t("Toggle toolbar", "Werkzeugleiste ein- oder ausblenden"));
     toggleBtn.onclick = () => {
       this.showControls = !this.showControls;
       this.buttonsGroup.dataset.visible = String(this.showControls);
@@ -42,7 +43,7 @@ export class FloatingToolbar {
     const undoBtn = this.buttonsGroup.createEl('button');
     undoBtn.addClass('clickable-icon');
     setIcon(undoBtn, 'undo');
-    undoBtn.setAttribute('aria-label', 'Undo');
+    undoBtn.setAttribute('aria-label', t("Undo", "Rückgängig"));
     undoBtn.onclick = () => {
       actions.undo();
     };
@@ -51,7 +52,7 @@ export class FloatingToolbar {
     const redoBtn = this.buttonsGroup.createEl('button');
     redoBtn.addClass('clickable-icon');
     setIcon(redoBtn, 'redo');
-    redoBtn.setAttribute('aria-label', 'Redo');
+    redoBtn.setAttribute('aria-label', t("Redo", "Wiederholen"));
     redoBtn.onclick = () => {
       actions.redo();
     };
@@ -64,7 +65,7 @@ export class FloatingToolbar {
     const fitBtn = this.buttonsGroup.createEl('button');
     fitBtn.addClass('clickable-icon');
     setIcon(fitBtn, 'maximize-2');
-    fitBtn.setAttribute('aria-label', 'Fit to view');
+    fitBtn.setAttribute('aria-label', t("Fit to view", "Ansicht einpassen"));
     fitBtn.onclick = () => {
       actions.fit();
     };
@@ -83,7 +84,7 @@ export class FloatingToolbar {
     const layoutBtn = this.buttonsGroup.createEl('button');
     layoutBtn.addClass('clickable-icon');
     setIcon(layoutBtn, 'layout-dashboard');
-    layoutBtn.setAttribute('aria-label', 'Layout options');
+    layoutBtn.setAttribute('aria-label', t("Layout options", "Layoutoptionen"));
     layoutBtn.onclick = () => {
       actions.layout(layoutBtn);
     };
@@ -92,7 +93,7 @@ export class FloatingToolbar {
     const nodeBtn = this.buttonsGroup.createEl('button');
     nodeBtn.addClass('clickable-icon');
     setIcon(nodeBtn, 'square');
-    nodeBtn.setAttribute('aria-label', 'Node options');
+    nodeBtn.setAttribute('aria-label', t("Node options", "Knotenoptionen"));
     nodeBtn.onclick = () => {
       actions.node(nodeBtn);
     };
@@ -101,7 +102,7 @@ export class FloatingToolbar {
     const generalBtn = this.buttonsGroup.createEl('button');
     generalBtn.addClass('clickable-icon');
     setIcon(generalBtn, 'settings');
-    generalBtn.setAttribute('aria-label', 'General settings');
+    generalBtn.setAttribute('aria-label', t("General settings", "Allgemeine Einstellungen"));
     generalBtn.onclick = () => {
       actions.general(generalBtn);
     };
@@ -117,7 +118,7 @@ export class FloatingToolbar {
   public setOutlineStats(nodes: number, depth: number): void {
     if (!this.outlineStats) return;
     this.outlineStats.textContent = String(nodes);
-    const description = `${nodes} ${nodes === 1 ? 'thought' : 'thoughts'} · ${depth} ${depth === 1 ? 'child level' : 'child levels'}`;
+    const description = `${nodes} ${nodes === 1 ? t('thought','Gedanke') : t('thoughts','Gedanken')} · ${depth} ${depth === 1 ? t("child level", "Unterebene") : t("child levels", "Unterebenen")}`;
     this.outlineStats.setAttribute('aria-label', description);
     this.outlineStats.title = description;
   }

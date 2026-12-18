@@ -93,7 +93,9 @@ async function verifyTopLevelLoadAndOnload() {
 
     registerView(name, factory) { views.set(name, factory); }
     registerMarkdownCodeBlockProcessor() {}
-    addCommand(command) { commands.set(command.id, command); }
+    async loadData() { return null; }
+    addSettingTab(tab) { this.settings = tab; }
+    addCommand(command) { commands.set(command.id, command); return command; }
     registerEvent() {}
     register() {}
   }
@@ -107,6 +109,7 @@ async function verifyTopLevelLoadAndOnload() {
 
   const obsidianStub = Object.freeze({
     Plugin: PluginStub,
+    PluginSettingTab: class {},
     TFile,
     TextFileView: TextFileViewStub,
     Scope: class { register() {} },
@@ -162,7 +165,7 @@ async function verifyTopLevelLoadAndOnload() {
       },
     });
     for (const listener of listeners.get('file-menu') ?? []) listener(menu, file, 'more-options', leaf);
-    assert.deepEqual(actions.map(action => action.title), ['Open as mindmap (EOME)', 'In Argumentationswerkstatt öffnen']);
+    assert.deepEqual(actions.map(action => action.title), ['Open as mindmap (EOME)', 'Open in argument workshop']);
     assert.equal(actions[0].icon, 'flow-chart');
     workspace.getActiveFile = () => file;
     assert.equal(commands.get('open-argument-workshop').checkCallback(true), true);

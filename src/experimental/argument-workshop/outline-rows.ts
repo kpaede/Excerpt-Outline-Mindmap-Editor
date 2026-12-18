@@ -1,3 +1,5 @@
+import { term } from './terms';
+import { t } from '../../i18n';
 import { gloss, type Family } from './vocabulary';
 import { categoryOwner } from './grouping';
 import { sourceLabel } from './source-types';
@@ -126,20 +128,20 @@ export function outlineRows(snapshot: WorkshopSnapshot): OutlineRow[] {
       const target = canonical.get(parent ? parent.source : r.target);
       if (!target) continue;
       const arrow = { forward: '→', backward: '←', both: '↔', symmetric: '—' }[r.direction];
-      other.push({ placement: target.placement, label: (r.participants.length ? 'Gemeinsam · ' : '') +
-        gloss(r) + ' ' + arrow + ' ' + (parent ? 'Beziehung „' + gloss(parent) + '“' : cardTitle(target)) });
+      other.push({ placement: target.placement, label: (r.participants.length ? t("Jointly · ", "Gemeinsam · ") : '') +
+        gloss(r) + ' ' + arrow + ' ' + (parent ? t("Relation “", "Beziehung „") + gloss(parent) + '“' : cardTitle(target)) });
     }
     const kind = primary?.kind;
-    const role = card.draft ? 'Entwurf' : reference && card.definition ? 'Verweis'
-      : kind === 'premise' ? 'Prämisse' : kind === 'attack' && !card.definition?.role ? 'Einwand'
-      : kind === 'support' && card.definition?.kind === 'statement' ? 'Grund'
+    const role = card.draft ? t("Draft", "Entwurf") : reference && card.definition ? t("Reference", "Verweis")
+      : kind === 'premise' ? t("Premise", "Prämisse") : kind === 'attack' && !card.definition?.role ? t("Objection", "Einwand")
+      : kind === 'support' && card.definition?.kind === 'statement' ? t("Reason", "Grund")
       : sourceLabel(card.definition?.sourceType ?? '') || cardDetails(card).split(' · ')[0];
     const title = card.markdown.split('\n')[0].trim() || card.definition?.label ||
-      (card.definition?.members?.length ? card.definition.members.length + ' Karten' : card.definition?.premises ? cardTitle(card) : '…');
+      (card.definition?.members?.length ? card.definition.members.length + t(" cards", " Karten") : card.definition?.premises ? cardTitle(card) : '…');
     const stance = card.definition?.stance;
     const subtype = card.definition?.kind==='argument' ? undefined : card.definition?.subtype;
     const memberRole = snapshot.frames.roles.get(card.placement);
-    rows.push({ card, depth, number: card.draft ? 'P' + ++parked : number, role: [card.definition?.caption || subtype || role,memberRole].filter(Boolean).join(' · '), title, family: relations[0]?.family,
+    rows.push({ card, depth, number: card.draft ? 'P' + ++parked : number, role: [card.definition?.caption || (subtype ? term(subtype) : role),memberRole].filter(Boolean).join(' · '), title, family: relations[0]?.family,
       relation: stance === 'reply' ? 'attack' : stance ?? kind, other });
     if (!reference) {
       for (const child of attached.get(card.entity) ?? []) add(child, depth + 1, '', card.entity);
